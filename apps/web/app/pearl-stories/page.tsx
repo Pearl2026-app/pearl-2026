@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
-import { VERSIONS } from '@/components/pearl-story/versions';
 
-// Pearl Stories opens on the first story; the others are its tabs.
+// Pearl Stories was taken off the site (1 Dec); old links go to the home page, where the oyster story now plays.
 export default function PearlStories() {
-  redirect(`/pearl-stories/${VERSIONS[0].slug}`);
+  redirect('/');
 }

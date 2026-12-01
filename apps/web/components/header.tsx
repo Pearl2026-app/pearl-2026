@@ -11,13 +11,11 @@ import { LocationPicker } from './location-picker';
 import { useSite } from './site-context';
 
 const NAV = [
+  { href: '/', label: 'Home' },
   { href: '/jewellery', label: 'Jewellery', mega: true },
   { href: '/our-farm', label: 'Shop by Farm' },
   { href: '/jewellery?exclusive=1', label: 'Exclusive' },
-  { href: '/gifts', label: 'Gifts' },
   { href: '/customized-jewellery', label: 'Customized Jewellery' },
-  { href: '/pearl-guide', label: 'Pearl Guide' },
-  { href: '/pearl-stories', label: 'Pearl Stories' },
   { href: '/business', label: 'B2B' },
 ];
 const MOBILE_EXTRA = [
@@ -123,12 +121,6 @@ function MegaMenu({ onClose }: { onClose: () => void }) {
       </div>
       <div className="border-t border-line bg-surface-muted">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-8 py-4 text-sm">
-          <Link href="/gifts" onClick={onClose} className="text-accent hover:underline">
-            Gifts, ready to wrap →
-          </Link>
-          <Link href="/pearl-guide" onClick={onClose} className="hover:text-accent">
-            How to choose a pearl
-          </Link>
           {site.storefront.consultationsEnabled && (
             <Link href="/book-consultation" onClick={onClose} className="hover:text-accent">
               Book a video consultation

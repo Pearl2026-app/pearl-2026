@@ -11,7 +11,7 @@ export function CenterHeading({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="mb-8 text-center lg:mb-10">
       <h2 className="font-serif text-[28px] leading-tight text-ink lg:text-[36px]">{title}</h2>
-      {sub && <p className="mt-2 text-[14px] text-muted">{sub}</p>}
+      {sub && <p className="font-sub mt-2 text-[16px] text-muted lg:text-[18px]">{sub}</p>}
       <span aria-hidden className="mx-auto mt-4 block h-px w-14 bg-gold" />
     </div>
   );

@@ -105,8 +105,15 @@ export default async function HomePage() {
     <>
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
-      {/* The opening scene: a shell on the sea opens, a pearl rises out of it, and under the water it becomes the ring. */}
-      <StoryHero slug="shell-and-sea" frames="/turntable/sp-jrp-01-cut" count={120} product={oceanProduct} />
+      {/* The oyster story (1 Dec): it stops on the open oyster while the Signature Collection slides past, then the
+          pearl rises into the ring. */}
+      <StoryHero
+        slug="the-farm"
+        frames="/turntable/sp-jrp-01-cut"
+        count={120}
+        product={oceanProduct}
+        hold={loved.length > 0 ? { at: 0.72, title: 'The Signature Collection', href: signature.length ? '/collections/signature' : '/jewellery', products: loved } : undefined}
+      />
 
       {/* Why buy here, in four lines. */}
       <div className="border-b border-line bg-surface">
@@ -127,16 +134,6 @@ export default async function HomePage() {
         </Container>
       )}
 
-      {loved.length > 0 && (
-        <Container className="pt-14 lg:pt-20">
-          <CenterHeading title="The Signature Collection" sub="One of each of our own designs" />
-          <ProductRail products={loved} />
-          <div className="mt-9 text-center">
-            <OutlineLink href={signature.length ? '/collections/signature' : '/jewellery'}>Discover more</OutlineLink>
-          </div>
-        </Container>
-      )}
-
       {/* Craft and origin, picture and words side by side. */}
       <Container className="pt-16 lg:pt-24">
         <div className="grid overflow-hidden rounded-md border border-line md:grid-cols-2">
@@ -151,15 +148,11 @@ export default async function HomePage() {
             <p className="lux-track text-[12px] text-gold">Our pearls</p>
             <h2 className="mt-3 font-serif text-[34px] leading-tight lg:text-[48px]">Know where your pearl comes from.</h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
-              Meet the farms we work with and the pieces they supply, or read our guide to pearl types, quality and care
-              before you choose.
+              Meet the farms we work with and the pieces they supply, before you choose.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/our-farm" className="lux-track inline-flex min-h-11 items-center bg-gold px-8 text-ink transition-colors hover:bg-white">
                 Meet the farms
-              </Link>
-              <Link href="/pearl-guide" className="lux-track inline-flex min-h-11 items-center border border-white/60 px-8 transition-colors hover:border-gold hover:text-gold">
-                Pearl guide
               </Link>
             </div>
           </div>

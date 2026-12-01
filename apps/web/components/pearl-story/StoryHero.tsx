@@ -10,6 +10,19 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { AnimeText } from './AnimeText';
 import type { StageProps } from './Stage';
 import { versionBySlug } from './versions';
+import type { ProductCard as Card } from '@/lib/types';
+import { ProductCard } from '../product-card';
+
+/** Home page (1 Dec): the story stops on the open oyster and holds there while a collection slides past it. */
+export interface StoryHold {
+  /** the story's progress (0–1) to stop at */
+  at: number;
+  title: string;
+  href: string;
+  products: Card[];
+}
+/** share of the scroll spent holding */
+const HOLD = 0.3;
 
 export interface StoryProduct {
   name: string;
@@ -28,7 +41,7 @@ const enter = {
   exit: { opacity: 0, y: -14, filter: 'blur(6px)', transition: { duration: 0.5, ease: EASE } },
 };
 
-export function StoryHero({ slug, product, frames, count, tabs }: { slug: string; product: StoryProduct; frames: string; count: number; tabs?: ReactNode }) {
+export function StoryHero({ slug, product, frames, count, tabs, hold }: { slug: string; product: StoryProduct; frames: string; count: number; tabs?: ReactNode; hold?: StoryHold }) {
   const version = versionBySlug(slug)!;
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
@@ -38,6 +51,9 @@ export function StoryHero({ slug, product, frames, count, tabs }: { slug: string
   const [active, setActive] = useState(true);
   const [small, setSmall] = useState(false);
   const [p, setP] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const holdView = useRef<HTMLDivElement>(null);
+  const holdTrack = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setMode('still');
@@ -83,8 +99,20 @@ export function StoryHero({ slug, product, frames, count, tabs }: { slug: string
         ease: 'none',
         scrollTrigger: { trigger: section.current, start: 'top top', end: 'bottom bottom', scrub: 1 },
         onUpdate: () => {
-          progress.current = s.p;
-          const q = Math.round(s.p * 200) / 200; // re-render the words only when it matters
+          // With a hold, the scroll runs the story up to hold.at, stays there while the collection slides past, then
+          // carries on to the end.
+          let sp = s.p;
+          if (hold) {
+            const a = hold.at * (1 - HOLD);
+            const h = Math.min(1, Math.max(0, (s.p - a) / HOLD));
+            sp = s.p < a ? s.p / (1 - HOLD) : s.p < a + HOLD ? hold.at : (s.p - HOLD) / (1 - HOLD);
+            setHolding(s.p > a - 0.01 && s.p < a + HOLD + 0.01);
+            const view = holdView.current;
+            const track = holdTrack.current;
+            if (view && track) track.style.transform = `translate3d(${(-h * Math.max(0, track.scrollWidth - view.clientWidth)).toFixed(1)}px,0,0)`;
+          }
+          progress.current = sp;
+          const q = Math.round(sp * 200) / 200; // re-render the words only when it matters
           if (q !== shown) {
             shown = q;
             setP(q);
@@ -104,6 +132,7 @@ export function StoryHero({ slug, product, frames, count, tabs }: { slug: string
       alive = false;
       kill();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   // draw only while on screen and the tab is visible
@@ -131,7 +160,7 @@ export function StoryHero({ slug, product, frames, count, tabs }: { slug: string
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <section ref={section} aria-label={`The story of a pearl: ${version.name}`} className={`relative ${still ? '' : 'h-[640vh] lg:h-[720vh]'}`}>
+      <section ref={section} aria-label={`The story of a pearl: ${version.name}`} className={`relative ${still ? '' : 'h-[640vh] lg:h-[720vh]'}`} style={!still && hold ? { height: '980vh' } : undefined}>
         <div className={`${still ? 'relative min-h-[100svh]' : 'sticky top-0 h-[100svh]'} overflow-hidden ${opening}`}>
           {/* the story's still (Shell & Sea: the owner's picture): on screen at once, then the 3D takes over */}
           {version.poster && (
@@ -217,6 +246,31 @@ export function StoryHero({ slug, product, frames, count, tabs }: { slug: string
               </m.div>
             )}
           </AnimatePresence>
+
+          {hold && hold.products.length > 0 && (
+            <div
+              className={`absolute inset-x-0 bottom-0 z-10 transition-all duration-700 ${still || holding ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-8 opacity-0'}`}
+              aria-hidden={!still && !holding}
+            >
+              <div className="mx-auto max-w-7xl px-4 pb-6 lg:px-8 lg:pb-10">
+                <div className="mb-3 flex items-end justify-between gap-4 text-white [text-shadow:0_1px_16px_rgba(2,30,36,0.5)]">
+                  <h2 className="font-serif text-[24px] leading-tight lg:text-[34px]">{hold.title}</h2>
+                  <Link href={hold.href} tabIndex={still || holding ? 0 : -1} className="lux-track shrink-0 text-[11px] text-white underline-offset-4 hover:underline lg:text-[12px]">
+                    Discover more
+                  </Link>
+                </div>
+                <div ref={holdView} className={still ? 'no-scrollbar overflow-x-auto' : 'overflow-hidden'}>
+                  <ul ref={holdTrack} className="flex gap-3 will-change-transform lg:gap-5">
+                    {hold.products.map((c) => (
+                      <li key={c.id} className="w-[44%] shrink-0 rounded-lg bg-bg/95 p-2 shadow-[0_12px_40px_rgba(3,40,45,0.3)] sm:w-[30%] lg:w-[calc((100%-5rem)/5)] lg:p-3 [&_img]:max-h-[24vh] [&_img]:object-contain">
+                        <ProductCard p={c} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
 
           <AnimatePresence>
             {!still && p < 0.04 && (
