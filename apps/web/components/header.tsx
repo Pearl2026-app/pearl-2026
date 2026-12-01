@@ -94,11 +94,7 @@ function MegaMenu({ onClose }: { onClose: () => void }) {
       className="fade-in absolute inset-x-0 top-full hidden border-t border-line bg-bg shadow-[0_24px_40px_-24px_rgb(7_14_77/0.18)] lg:block"
       onMouseLeave={onClose}
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-5 gap-8 px-8 py-10">
-        {col('Shop by farm', [
-          ...site.farms.map((f) => ({ href: `/jewellery?farm=${encodeURIComponent(f.slug)}`, label: f.name })),
-          { href: '/our-farm', label: 'Meet the farms' },
-        ])}
+      <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8 px-8 py-10">
         {col('Shop by carat', [
           { href: '/jewellery?carat_max=2', label: 'Under 2 ct' },
           { href: '/jewellery?carat_min=2&carat_max=3', label: '2–3 ct' },
@@ -111,13 +107,13 @@ function MegaMenu({ onClose }: { onClose: () => void }) {
           ...site.categories.map((c) => ({ href: `/jewellery/${c.slug}`, label: c.name })),
         ])}
         {col(
-          'Collections',
-          site.shop.collections.map((c) => ({ href: `/collections/${c.slug}`, label: c.name })),
-        )}
-        {col(
           'Shop by price',
           PRICE_BANDS.map((b) => ({ href: bandHref(b), label: b.label })),
         )}
+        {col('Shop by farm', [
+          ...site.farms.map((f) => ({ href: `/jewellery?farm=${encodeURIComponent(f.slug)}`, label: f.name })),
+          { href: '/our-farm', label: 'Meet the farms' },
+        ])}
       </div>
       <div className="border-t border-line bg-surface-muted">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-8 py-4 text-sm">
