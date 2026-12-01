@@ -25,8 +25,6 @@ export function Footer({ site }: { site: Site }) {
     { href: '/deliver-with-us', label: 'Become a Delivery Partner' },
   ];
   const discover = [
-    { href: '/pearl-guide', label: 'Pearl Guide' },
-    { href: '/gifts', label: 'Gifts' },
     { href: '/book-consultation', label: 'Book a consultation' },
     { href: '/visit-us', label: 'Visit us' },
     { href: '/verify', label: 'Verify a certificate' },

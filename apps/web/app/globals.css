@@ -21,8 +21,9 @@
   --color-steel: #47628a;
   --color-orient: #ece4d0;
   /* Type: Cormorant Garamond for headings, Inter for reading. */
-  --font-serif: var(--font-cormorant), 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Rosehot', var(--font-cormorant), 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sub: 'Bell MT', 'BellMT', var(--font-cormorant), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-poppins), Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Shape: crisp, barely rounded corners; soft, low shadows. */
   --radius-sm: 0.125rem;
   --radius-md: 0.25rem;
@@ -55,6 +56,25 @@ body {
   body {
     font-size: 17px;
   }
+}
+/* Brand fonts (brand sheet, 1 Dec). Licensed files live in public/fonts; until they are added, the browser uses a
+   copy installed on the visitor's computer (local) or falls back to Cormorant Garamond. */
+@font-face {
+  font-family: 'Rosehot';
+  src: local('Rosehot'), local('Rosehot Regular'), url('/fonts/Rosehot.woff2') format('woff2'), url('/fonts/Rosehot.otf') format('opentype');
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bell MT';
+  src: local('Bell MT'), local('BellMT'), url('/fonts/BellMT.woff2') format('woff2'), url('/fonts/BellMT.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+/* Sub-headlines in Bell MT. */
+.font-sub {
+  font-family: var(--font-sub);
+  letter-spacing: 0.01em;
 }
 /* Headings in Cormorant Garamond: regular-to-medium weight, never bold, a little tighter. Cormorant draws small, so
    heading sizes in the components are set larger than they would be for a sans. */

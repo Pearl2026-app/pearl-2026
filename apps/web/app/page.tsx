@@ -3,6 +3,7 @@ import { HeroCarousel } from '@/components/hero-carousel';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail, StoreHero, type StoreSlide } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
 import { IconFor } from '@/components/icons';
+import { OysterShowcase } from '@/components/oyster-showcase';
 import { Turntable } from '@/components/turntable';
 import { Container } from '@/components/ui';
 import { JsonLd, meta, SITE_URL } from '@/lib/seo';
@@ -160,14 +161,16 @@ export default async function HomePage() {
         />
       </div>
 
+      {/* The oyster holds its place while the Signature Collection scrolls past it. */}
       {loved.length > 0 && (
-        <Container className="pt-14 lg:pt-20">
-          <CenterHeading title="The Signature Collection" sub="One of each of our own designs" />
-          <ProductRail products={loved} />
-          <div className="mt-9 text-center">
-            <OutlineLink href={signature.length ? '/collections/signature' : '/jewellery'}>Discover more</OutlineLink>
-          </div>
-        </Container>
+        <div className="pt-14 lg:pt-20">
+          <OysterShowcase
+            products={loved}
+            href={signature.length ? '/collections/signature' : '/jewellery'}
+            title="The Signature Collection"
+            sub="One of each of our own designs"
+          />
+        </div>
       )}
 
       {/* Craft and origin, picture and words side by side. */}
@@ -184,15 +187,11 @@ export default async function HomePage() {
             <p className="lux-track text-[12px] text-gold">Our pearls</p>
             <h2 className="mt-3 font-serif text-[34px] leading-tight lg:text-[48px]">Know where your pearl comes from.</h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
-              Meet the farms we work with and the pieces they supply, or read our guide to pearl types, quality and care
-              before you choose.
+              Meet the farms we work with and the pieces they supply, before you choose.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/our-farm" className="lux-track inline-flex min-h-11 items-center bg-gold px-8 text-ink transition-colors hover:bg-white">
                 Meet the farms
-              </Link>
-              <Link href="/pearl-guide" className="lux-track inline-flex min-h-11 items-center border border-white/60 px-8 transition-colors hover:border-gold hover:text-gold">
-                Pearl guide
               </Link>
             </div>
           </div>
