@@ -269,3 +269,15 @@ html.motion-ready [data-reveal='3d'].is-in {
     transition: none;
   }
 }
+
+/* Cinematic home film: the scroll cue's falling dot. */
+@keyframes cine-scroll {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(300%); }
+}
+.cine-scroll-dot {
+  animation: cine-scroll 2.2s var(--ease-silk) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cine-scroll-dot { animation: none; }
+}
