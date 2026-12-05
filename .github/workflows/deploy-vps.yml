@@ -1,0 +1,67 @@
+# Deploys the website and API to the Hostinger VPS whenever main changes (or on demand from the Actions tab).
+# It logs in over SSH, pulls main in the app folder, installs, builds the web and API, and restarts the app.
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_HOST      the server's IP address or host name
+#   VPS_USER      the SSH user (e.g. root)
+#   VPS_SSH_KEY   a private key whose public half is in that user's ~/.ssh/authorized_keys
+#   VPS_APP_DIR   the folder on the server that holds the repository clone (e.g. /var/www/pearl-2026)
+# Optional repository variable:
+#   VPS_RESTART   the command that restarts the app (default: pm2 reload all)
+# Until the secrets are set, the workflow only leaves a notice and deploys nothing.
+name: Deploy to VPS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HOST: ${{ secrets.VPS_HOST }}
+      USER: ${{ secrets.VPS_USER }}
+      KEY: ${{ secrets.VPS_SSH_KEY }}
+      APP_DIR: ${{ secrets.VPS_APP_DIR }}
+      RESTART: ${{ vars.VPS_RESTART || 'pm2 reload all' }}
+    steps:
+      - name: Check the secrets
+        id: secret
+        run: |
+          if [ -z "$HOST" ] || [ -z "$USER" ] || [ -z "$KEY" ] || [ -z "$APP_DIR" ]; then
+            echo "::notice::VPS_HOST, VPS_USER, VPS_SSH_KEY or VPS_APP_DIR is not set, so nothing was deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy
+        if: steps.secret.outputs.ready == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$USER@$HOST" \
+            "APP_DIR='$APP_DIR' RESTART='$RESTART' bash -s" <<'REMOTE'
+          set -euo pipefail
+          # Non-interactive shells skip the profile, so load nvm / corepack paths if they are there.
+          [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+          export PATH="$HOME/.local/share/pnpm:$PATH"
+          cd "$APP_DIR"
+          git fetch origin main
+          git checkout main
+          git merge --ff-only origin/main
+          command -v pnpm >/dev/null || corepack enable
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=@sahyadri/web... --filter=@sahyadri/api...
+          eval "$RESTART"
+          echo "Deployed $(git rev-parse --short HEAD)"
+          REMOTE
