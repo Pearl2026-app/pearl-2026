@@ -129,10 +129,10 @@ function valve(o: OysterOptions, upper: boolean, mats: OysterMaterials) {
   const uv = new Float32Array(count * 2);
   const rand = rng(seed * 31 + (upper ? 7 : 3));
   const tint = 0.9 + rand() * 0.2;
-  const colA = new THREE.Color('#4a3f35'),
-    colB = new THREE.Color('#7a6a58'),
-    colC = new THREE.Color('#3f4a3c'),
-    colD = new THREE.Color('#a8957a');
+  const colA = new THREE.Color('#b39893'),
+    colB = new THREE.Color('#e4d2cc'),
+    colC = new THREE.Color('#9d8c86'),
+    colD = new THREE.Color('#f5ebe6');
   const c = new THREE.Color();
   for (let i = 0; i <= NR; i++)
     for (let j = 0; j < NS; j++) {
@@ -180,9 +180,9 @@ function valve(o: OysterOptions, upper: boolean, mats: OysterMaterials) {
   // Inner surface: smooth nacre, inset by the shell's thickness.
   const innerPos = new Float32Array(count * 3);
   const innerCol = new Float32Array(count * 3);
-  const nacre = new THREE.Color('#a9a8a6'),
-    margin = new THREE.Color('#2a2420'),
-    scar = new THREE.Color('#a59aa6');
+  const nacre = new THREE.Color('#c8c1c3'),
+    margin = new THREE.Color('#c7a6a2'),
+    scar = new THREE.Color('#d2c6cc');
   const scarC = new THREE.Vector2(L * 0.06, L * 0.5);
   for (let k = 0; k < count; k++) {
     const r = rr[k];
@@ -200,7 +200,7 @@ function valve(o: OysterOptions, upper: boolean, mats: OysterMaterials) {
     c.lerp(scar, sc * 0.55);
     const m = sstep(0.74, 0.9, r + 0.06 * (noise3((k % NS) * 0.15, 0, 0, seed) - 0.5));
     c.lerp(margin, m);
-    c.lerp(new THREE.Color('#b8a27a'), sstep(0.62, 0.76, r) * (1 - m) * 0.55); // gold-lip band before the dark margin
+    c.lerp(new THREE.Color('#e6c4c0'), sstep(0.62, 0.76, r) * (1 - m) * 0.5); // a blush band before the pink margin
     innerCol[k * 3] = c.r;
     innerCol[k * 3 + 1] = c.g;
     innerCol[k * 3 + 2] = c.b;
@@ -278,7 +278,7 @@ export function buildOyster(o: OysterOptions, mats: OysterMaterials): Oyster {
   // The ligament at the hinge.
   const lig = new THREE.Mesh(
     new THREE.SphereGeometry(o.length * 0.05, 16, 12),
-    new THREE.MeshStandardMaterial({ color: '#2e2620', roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: '#8f7a72', roughness: 0.7 }),
   );
   lig.scale.set(4.5, 0.55, 0.7);
   lig.position.set(0, 0, o.length * 0.01);

@@ -1,13 +1,15 @@
-// The opening film, in one continuous camera move driven by scroll (0 → 1):
-//   0.00–0.15  looking straight down through shallow, sunlit water at a closed oyster; ripple rings spread from it
-//   0.15–0.45  the oyster opens on its pearl (still looking down)
-//   0.45–0.58  the camera tilts up to the horizon, through a brief glitch
-//   0.58–0.80  across the sea at dawn: the open shell above the waterline, the pearl just beneath it
-//   0.80–1.00  the camera drops below the surface (a split frame at the waterline) and settles on the pearl
+// The opening film, one continuous camera move driven by scroll (0 → 1):
+//   0.00–0.15  straight down on open water: a pale oyster floats at the centre, rings spreading from it
+//   0.15–0.30  the rings grow and the camera comes down towards it
+//   0.30–0.45  the upper valve swings up on its hinge; a pearl lies in the nacre
+//   0.45–0.60  the pearl lifts out of the shell and hangs above it
+//   0.60–0.75  the camera comes round to a low, frontal view at the waterline
+//   0.75–0.90  shell and pearl settle beneath the surface and the camera follows them under
+//   0.90–1.00  the closing composition under water, the surface bright overhead
 // The scene renders into a target with depth; a final pass adds light shafts under water, the underwater grade
-// per pixel (so the waterline splits the frame), the glitch, vignette and grain.
+// per pixel (so the waterline can split the frame), vignette and grain.
 import * as THREE from 'three';
-import { GRADE, NOISE } from './glsl';
+import { CAUSTIC, GRADE, NOISE } from './glsl';
 import { buildOyster } from './oyster';
 import { fbm3, nacreTextures, noise3, normalMapFromHeight, rng } from './procedural';
 import {
@@ -18,6 +20,7 @@ import {
   FULLSCREEN_VERT,
   gradientEnvironment,
   marineSnow,
+  mix,
   sstep,
   withCaustics,
   type CausticUniforms,
@@ -37,21 +40,25 @@ export interface OceanOptions {
   still?: number;
 }
 
-const SURFACE_Y = 0.62; // a shallow, clear bed: the opened shell rises above the waterline
+const SURFACE_Y = 0; // the sea surface
+const FLOOR_Y = -3.6; // the bed, far below
 const L = 1.3; // oyster length
-const OY = 0.42; // oyster height above the sand datum
+const FLOAT_Y = 0.36; // the floating shell's rim height above the water
+const SINK_Y = -0.95; // where shell and pearl settle under water
+const HOVER = 0.42; // how far the pearl lifts above its resting place
 
-// Camera path: [progress, position, look-at]. "pearl" is resolved once the oyster is built.
-type Key = [number, [number, number, number], [number, number, number] | 'pearl'];
+// Camera path: [progress, position, look-at]. The shell's centre sits at the origin.
+type Key = [number, [number, number, number], [number, number, number]];
 const KEYS: Key[] = [
-  [0.0, [0.0, 3.9, 0.35], [0.0, 0.3, -0.12]],
-  [0.15, [0.0, 3.4, 0.55], [0.0, 0.3, -0.12]],
-  [0.42, [0.0, 2.7, 1.25], [0.0, 0.3, -0.05]],
-  [0.5, [0.0, 1.7, 2.3], [0.0, 0.62, -1.2]],
-  [0.58, [0.0, 0.86, 3.0], [0.0, 0.8, -6]],
-  [0.76, [0.12, 0.84, 2.7], [0.0, 0.76, -6]],
-  [0.85, [0.08, 0.54, 2.0], [0.0, 0.3, 0]],
-  [1.0, [0.42, 0.55, 1.3], [0.22, 0.3, -0.02]],
+  [0.0, [0.0, 5.4, 0.01], [0.0, 0.0, 0.0]],
+  [0.15, [0.0, 4.8, 0.02], [0.0, 0.0, 0.0]],
+  [0.3, [0.0, 3.4, 0.4], [0.0, 0.1, 0.0]],
+  [0.45, [0.0, 2.55, 1.25], [0.0, 0.2, 0.0]],
+  [0.6, [0.0, 1.55, 2.2], [0.0, 0.5, 0.0]],
+  [0.75, [0.1, 0.3, 2.2], [0.0, 0.45, 0.0]],
+  [0.82, [0.08, -0.2, 2.1], [0.0, 0.0, 0.0]],
+  [0.9, [0.05, -0.8, 2.55], [0.0, -0.5, 0.0]],
+  [1.0, [0.0, -0.92, 2.35], [0.0, -0.52, 0.0]],
 ];
 
 export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) {
@@ -70,9 +77,9 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
 
   const scene = new THREE.Scene();
   const col = (h: string) => new THREE.Color(h);
-  const water = { deep: col('#021820'), mid: col('#05384a'), shallow: col('#1d7480'), sky: col('#f1dcd6') };
-  const fogUnder = col('#0e5a68'),
-    fogAir = col('#e9c9c6');
+  const water = { deep: col('#021a1e'), mid: col('#06434b'), shallow: col('#1b8a86'), sky: col('#e3eef0') };
+  const fogUnder = col('#0d5560'),
+    fogAir = col('#d5e2e4');
   const fog = new THREE.FogExp2(fogUnder.clone(), 0.1);
   scene.fog = fog;
 
@@ -148,8 +155,8 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
       uMid: { value: water.mid },
       uShallow: { value: water.shallow },
       uSky: { value: water.sky },
-      uSunAir: { value: new THREE.Vector3(-0.35, 0.86, -0.36).normalize() },
-      uSunSky: { value: new THREE.Vector3(0.75, 0.08, -0.65).normalize() },
+      uSunAir: { value: new THREE.Vector3(-0.22, 1, 0.3).normalize() },
+      uSunSky: { value: new THREE.Vector3(0.42, 0.3, -0.86).normalize() },
     },
     vertexShader:
       'varying vec2 vNdc; void main(){ vNdc = position.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
@@ -168,16 +175,15 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
         float up = dir.y;
         if (uCamPos.y > uSurfaceY){
           // Above the water: a soft dawn sky, pink at the horizon, the sun low ahead.
+          // Above the water: a clear, soft morning sky, hazy at the horizon.
           float e = max(up, 0.0);
-          vec3 sky = mix(vec3(0.86, 0.46, 0.46), vec3(0.42, 0.40, 0.62), pow(e, 0.5));
-          sky = mix(sky, vec3(0.13, 0.17, 0.36), smoothstep(0.3, 1.0, e));
+          vec3 sky = mix(vec3(0.46, 0.63, 0.74), vec3(0.08, 0.24, 0.55), pow(e, 0.55));
           float sd = max(dot(dir, uSunSky), 0.0);
-          sky += vec3(1.0, 0.82, 0.66) * (pow(sd, 900.0) * 6.0 + pow(sd, 24.0) * 0.35 + pow(sd, 4.0) * 0.12);
-          sky = mix(sky, vec3(0.95, 0.62, 0.58), exp(-e * 22.0) * 0.55); // haze on the horizon
-          gl_FragColor = vec4(up > 0.0 ? sky : mix(uMid, vec3(0.9, 0.7, 0.72), 0.35), 1.0);
+          sky += vec3(1.0, 0.9, 0.78) * (pow(sd, 900.0) * 8.0 + pow(sd, 30.0) * 0.45 + pow(sd, 5.0) * 0.15);
+          gl_FragColor = vec4(up > 0.0 ? sky : mix(uMid * 0.8, vec3(0.46, 0.63, 0.74) * 0.95, smoothstep(-0.12, 0.0, up)), 1.0);
           return;
         }
-        float camDepth = clamp((uSurfaceY - uCamPos.y) / uSurfaceY, 0.0, 1.0);
+        float camDepth = clamp((uSurfaceY - uCamPos.y) / 3.0, 0.0, 1.0);
         vec3 col = mix(uMid, uDeep, smoothstep(0.05, -0.55, up));
         col = mix(col, uShallow, smoothstep(0.0, 0.85, up) * (1.0 - 0.35 * camDepth));
         if (up > 0.0){
@@ -259,6 +265,7 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     'sea',
   );
   const sea = new THREE.Mesh(seaGeo, seaMat);
+  sea.position.y = FLOOR_Y;
   sea.receiveShadow = true;
   scene.add(sea);
 
@@ -315,9 +322,13 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     },
     { outer: outerMat, inner: innerMat },
   );
-  oyster.group.position.set(0, OY, -0.25);
-  oyster.group.rotation.set(0.04, 0.38, -0.03);
-  scene.add(oyster.group);
+  // The shell floats: a group centred on it carries the bob and the sinking; the hinge is at the back.
+  const floater = new THREE.Group();
+  floater.position.y = FLOAT_Y;
+  floater.rotation.y = 0.22;
+  oyster.group.position.set(0, 0, -L * 0.5);
+  floater.add(oyster.group);
+  scene.add(floater);
 
   // The pearl.
   const pearlR = L * 0.1;
@@ -326,8 +337,8 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
   pearlTex.thickness.repeat.set(2, 1);
   const pearlMat = withCaustics(
     new THREE.MeshPhysicalMaterial({
-      color: col('#f7f0e4'),
-      roughness: 0.09,
+      color: col('#d9cfc3'),
+      roughness: 0.12,
       metalness: 0,
       clearcoat: 1,
       clearcoatRoughness: 0.06,
@@ -341,24 +352,23 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
       sheenColor: col('#ffe6ef'),
       sheenRoughness: 0.35,
       envMap: macroEnv,
-      envMapIntensity: 1.3,
+      envMapIntensity: 1.6,
     }),
     cu,
     'pearl',
   );
   const pearl = new THREE.Mesh(new THREE.SphereGeometry(pearlR, 96, 64), pearlMat);
-  pearl.position.copy(oyster.pearlRest).add(new THREE.Vector3(0, pearlR * 0.72, 0));
+  const pearlHome = oyster.pearlRest.clone().add(new THREE.Vector3(0, pearlR * 0.72, 0));
+  pearl.position.copy(pearlHome);
   pearl.castShadow = true;
   pearl.receiveShadow = true;
   oyster.group.add(pearl);
   scene.updateMatrixWorld(true);
   const pearlWorld = pearl.getWorldPosition(new THREE.Vector3());
-
-  key.position.copy(pearlWorld).add(new THREE.Vector3(0.4, 2.6, 1.4));
-  key.target.position.copy(pearlWorld);
+  const shellInv = new THREE.Matrix4();
 
   // A small oyster bed around it, and a few stones, so it does not sit alone on bare sand.
-  const extras: Array<{ dispose: () => void }> = [];
+  const extras: Array<{ group: THREE.Group; dispose: () => void }> = [];
   const r = rng(4);
   const bed: Array<[number, number, number, number]> = [
     [-2.1, -2.6, 0.9, 0.8],
@@ -381,7 +391,7 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
       },
       { outer: outerMat, inner: innerMat },
     );
-    o.group.position.set(x, L * s * 0.05, z);
+    o.group.position.set(x, FLOOR_Y + L * s * 0.05, z);
     o.group.rotation.set((r() - 0.5) * 0.15, ry, (r() - 0.5) * 0.2);
     o.lid.rotation.x = -0.02;
     scene.add(o.group);
@@ -415,7 +425,7 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, stoneMat);
     m.scale.setScalar(s);
-    m.position.set(x, s * 0.12, z);
+    m.position.set(x, FLOOR_Y + s * 0.12, z);
     m.rotation.y = i * 1.7;
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
@@ -425,45 +435,85 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
   const snow = marineSnow(high ? 650 : 320, new THREE.Vector3(7, 5, 7), '#c9dbe2');
   scene.add(snow);
 
-  // The sea surface, seen from above: Fresnel reflection of the dawn sky over the clear, shallow water.
+  // The sea surface, seen from above: layered swell and chop, rings spreading from the floating shell, sun glitter
+  // towards the horizon, and the body of the water in turquoise and emerald with light rippling through it. Close to
+  // the shell, and seen from above, it is clear enough to make out the submerged valve.
   const surfMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: {
       uTime: cu.uTime,
-      uRingC: cu.uRingC,
-      uRingT: cu.uRingT,
+      uRingAmp: { value: 1 },
+      uHole: { value: 1 },
+      uShellInv: { value: shellInv },
+      uShellC: { value: new THREE.Vector2() },
+      uShellR: { value: new THREE.Vector2(L * 0.95 * 0.5, L * 0.5) },
       uCamPos: { value: new THREE.Vector3() },
       uSunSky: { value: bgMat.uniforms.uSunSky.value },
-      uTint: { value: col('#3cc1b8') },
+      uDeep: { value: col('#073f42') },
+      uTurq: { value: col('#22a8a2') },
     },
     vertexShader:
       'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */ `
-      uniform float uTime, uRingT; uniform vec2 uRingC; uniform vec3 uCamPos, uSunSky, uTint; varying vec3 vW;
+      uniform float uTime, uRingAmp, uHole; uniform mat4 uShellInv; uniform vec2 uShellC, uShellR;
+      uniform vec3 uCamPos, uSunSky, uDeep, uTurq; varying vec3 vW;
       ${NOISE}
-      float h(vec2 p){
-        float d = length(p - uRingC), r = 0.0;
-        for (int k = 0; k < 3; k++){ float rr = uRingT * 3.2 - float(k) * 0.55; r += sin((d - rr) * 26.0) * exp(-pow((d - rr) * 6.0, 2.0)) * step(0.0, rr) * (1.0 - smoothstep(1.2, 3.2, rr)); }
-        return 0.012 * sin(p.x * 3.1 + uTime * 1.3) + 0.01 * sin(p.y * 4.3 - uTime * 1.1) + 0.03 * (fbm2(p * 1.6 + uTime * 0.25) - 0.5) + 0.012 * (vnoise(p * 7.0 - uTime * 0.6) - 0.5) + r * 0.008;
+      ${CAUSTIC}
+      vec2 wv(vec2 p, vec2 d, float f, float a, float s){ return d * (a * f * cos(dot(p, d) * f + uTime * s)); }
+      vec2 slope(vec2 p){
+        vec2 g = wv(p, normalize(vec2(1.0, 0.35)), 1.2, 0.05, 1.0);
+        g += wv(p, normalize(vec2(-0.45, 1.0)), 2.3, 0.028, 1.45);
+        g += wv(p, normalize(vec2(0.8, -0.7)), 3.9, 0.014, 2.0);
+        g += wv(p, normalize(vec2(-1.0, -0.15)), 6.7, 0.0065, 2.8);
+        g += wv(p, normalize(vec2(0.25, -1.0)), 11.0, 0.0028, 3.6);
+        float e = 0.025;
+        vec2 o = uTime * vec2(0.11, 0.07);
+        float n0 = fbm2(p * 2.1 + o);
+        g += vec2(fbm2((p + vec2(e, 0.0)) * 2.1 + o) - n0, fbm2((p + vec2(0.0, e)) * 2.1 + o) - n0) / e * 0.018;
+        // Rings: the floating shell keeps sending them out.
+        vec2 q = p - uShellC; float d = length(q); vec2 dir = q / max(d, 1e-3);
+        float rg = 0.0;
+        for (int k = 0; k < 4; k++){
+          float age = fract(uTime * 0.085 + float(k) * 0.25);
+          float x = d - (0.66 + age * 3.4);
+          rg += sin(x * 24.0) * exp(-x * x * 26.0) * (1.0 - age) * (1.0 - age);
+        }
+        return g + dir * rg * 0.075 * uRingAmp * smoothstep(0.55, 0.75, d);
       }
       vec3 sky(vec3 d){
         float e = max(d.y, 0.0);
-        vec3 c = mix(vec3(0.86, 0.46, 0.46), vec3(0.42, 0.40, 0.62), pow(e, 0.5));
-        c = mix(c, vec3(0.13, 0.17, 0.36), smoothstep(0.3, 1.0, e));
+        vec3 c = mix(vec3(0.46, 0.63, 0.74), vec3(0.08, 0.24, 0.55), pow(e, 0.55));
         float sd = max(dot(d, uSunSky), 0.0);
-        return c + vec3(1.0, 0.84, 0.7) * (pow(sd, 600.0) * 14.0 + pow(sd, 60.0) * 0.8);
+        return c + vec3(1.0, 0.9, 0.78) * (pow(sd, 700.0) * 12.0 + pow(sd, 40.0) * 0.6);
       }
       void main(){
-        float e = 0.03; float h0 = h(vW.xz);
-        vec3 n = normalize(vec3(-(h(vW.xz + vec2(e, 0.0)) - h0) / e, 1.0, -(h(vW.xz + vec2(0.0, e)) - h0) / e));
+        vec3 lp = (uShellInv * vec4(vW, 1.0)).xyz;
+        float el = length(vec2(lp.x / uShellR.x, (lp.z - uShellR.y) / uShellR.y));
+        vec2 p = vW.xz;
+        vec2 g = slope(p);
+        vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 v = normalize(vW - uCamPos);
         float fr = 0.02 + 0.98 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
-        vec3 refl = sky(reflect(v, n));
+        vec3 r = reflect(v, n);
+        // The water itself: deep emerald with turquoise where light scatters back, shifting slowly, with the
+        // pattern of sunlight rippling through it, seen through the moving surface.
+        float var = fbm2(p * 0.22 + vec2(uTime * 0.02, -uTime * 0.014));
+        vec3 body = mix(uDeep, uTurq, 0.22 + 0.55 * var);
+        vec3 cs = caustics((p + n.xz * 0.9) * 0.55, uTime);
+        body += uTurq * cs * 0.16;
+        float sd = length(p - uShellC);
+        body = mix(body, uTurq * 1.3, exp(-pow(sd / 0.85, 2.0) * 2.0) * 0.12 * uHole); // light off the pale shell
+        body *= clamp(0.95 + dot(n.xz, vec2(0.55, 0.4)) * 2.4, 0.7, 1.3); // swell and rings catch the light
+        vec3 c = mix(body, sky(r), fr);
+        float sl = max(dot(r, uSunSky), 0.0);
+        c += vec3(1.0, 0.96, 0.9) * (pow(sl, 300.0) * 9.0 + pow(sl, 30.0) * 0.3);
+        // Near the shell the water is clear enough to see the submerged valve, from above only.
+        float a = mix(mix(0.72, 1.0, smoothstep(0.9, 1.5, el)), 1.0, smoothstep(0.6, 0.25, -v.y));
+        a = max(a, fr);
+        // Haze towards the horizon, so the sea meets the sky without a seam.
         float dist = length(vW - uCamPos);
-        float a = clamp(fr + 0.2 + dist * 0.02, 0.0, 1.0);
-        vec3 c = mix(uTint * 0.62, refl, fr / max(a, 1e-3));
-        c += vec3(1.0, 0.95, 0.9) * pow(max(dot(reflect(v, n), normalize(vec3(-0.2, 1.0, 0.3))), 0.0), 900.0) * 1.6;
+        c = mix(c, vec3(0.46, 0.63, 0.74) * 0.95, smoothstep(8.0, 70.0, dist));
         gl_FragColor = vec4(c, a);
       }`,
   });
@@ -479,7 +529,7 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     bubSeed = new Float32Array(BUB);
   for (let i = 0; i < BUB; i++) {
     bubPos[i * 3] = (Math.random() - 0.5) * 2.4;
-    bubPos[i * 3 + 2] = (Math.random() - 0.5) * 2.0 - 0.3;
+    bubPos[i * 3 + 2] = (Math.random() - 0.5) * 2.4;
     bubSeed[i] = Math.random();
   }
   bubGeo.setAttribute('position', new THREE.BufferAttribute(bubPos, 3));
@@ -487,13 +537,13 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
   const bubMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uTime: cu.uTime, uOpacity: { value: 0 }, uPR: { value: 1 }, uTop: { value: SURFACE_Y } },
+    uniforms: { uTime: cu.uTime, uOpacity: { value: 0 }, uPR: { value: 1 }, uTop: { value: SURFACE_Y }, uBase: { value: -2.2 } },
     vertexShader: /* glsl */ `
-      attribute float aSeed; uniform float uTime, uPR, uTop; varying float vA;
+      attribute float aSeed; uniform float uTime, uPR, uTop, uBase; varying float vA;
       void main(){
         float life = fract(uTime * (0.08 + aSeed * 0.1) + aSeed * 7.0);
         vec3 p = position;
-        p.y = 0.05 + life * (uTop - 0.08);
+        p.y = mix(uBase, uTop - 0.04, life);
         p.x += sin(uTime * 2.0 + aSeed * 30.0) * 0.02 * life;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
@@ -515,7 +565,7 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
   scene.add(bubbles);
 
   // Camera path.
-  const lookAtOf = (k: Key) => (k[2] === 'pearl' ? pearlWorld.clone() : new THREE.Vector3(...k[2]));
+  const lookAtOf = (k: Key) => new THREE.Vector3(...k[2]);
   const posCurve = new THREE.CatmullRomCurve3(
     KEYS.map((k) => new THREE.Vector3(...k[1])),
     false,
@@ -671,23 +721,54 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     pointerS.lerp(pointer, 1 - Math.exp(-dt * 2));
     const p = shown;
 
+    // The shell: floating and gently rocking, then settling beneath the surface.
+    const sink = easeInOut(sstep(0.74, 0.9, p));
+    const bob = Math.sin(time * 0.9) * 0.012 + Math.sin(time * 0.53 + 2) * 0.008;
+    floater.position.y = mix(FLOAT_Y + bob, SINK_Y + Math.sin(time * 0.4) * 0.01, sink);
+    floater.rotation.x = Math.sin(time * 0.7) * 0.022 * (1 - sink * 0.6);
+    floater.rotation.z = Math.sin(time * 0.6 + 1) * 0.018 * (1 - sink * 0.6);
+    floater.rotation.y = 0.22 + 0.42 * easeInOut(sstep(0.6, 0.95, p)); // turns a little to show its depth
+
+    // The upper valve swings up on its hinge; then the pearl lifts out and hangs above the shell.
+    const crack = 0.05 * sstep(0.27, 0.31, p);
+    const open = crack + 0.95 * easeInOut(sstep(0.31, 0.45, p));
+    const breath = open > 0.98 ? Math.sin(time * 0.6) * 0.012 : 0;
+    oyster.lid.rotation.x = -(open * 1.15 + breath);
+    const lift = easeInOut(sstep(0.45, 0.6, p));
+    pearl.position.copy(pearlHome);
+    pearl.position.y += lift * (HOVER + Math.sin(time * 0.8) * 0.012);
+    pearl.rotation.y = time * 0.15;
+    pearl.scale.setScalar(1 + 0.3 * lift); // it becomes the hero as it lifts
+    scene.updateMatrixWorld();
+    pearl.getWorldPosition(pearlWorld);
+    shellInv.copy(oyster.group.matrixWorld).invert();
+    surfMat.uniforms.uShellC.value.set(floater.position.x, floater.position.z);
+    surfMat.uniforms.uHole.value = 1 - sink;
+    surfMat.uniforms.uRingAmp.value = (0.6 + 1.1 * sstep(0.1, 0.3, p)) * (1 - sink);
+
+    // Light finds the pearl as the shell opens, and stays on it.
+    key.intensity = 3.5 * easeInOut(sstep(0.3, 0.48, p));
+    key.target.position.copy(pearlWorld);
+    key.position.copy(pearlWorld).add(new THREE.Vector3(1.3, 1.9, 0.9));
+    dawn.intensity = 1.2 * sstep(0.55, 0.75, p);
+
     // Camera, with the slightest float.
     const t = curveT(p);
     posCurve.getPoint(t, camera.position);
     lookCurve.getPoint(t, tmp);
     if (camera.aspect < 0.85) {
-      // Portrait: keep the pearl centred and leave the lower part of the screen for the product card.
-      const k = sstep(0.87, 1, p);
-      camera.position.x *= 1 - k;
-      tmp.x *= 1 - k;
-      tmp.y -= 0.26 * k;
-      camera.position.z += 0.2 * k;
+      // Portrait: subject centred; at the close, leave room above for the words and below for the categories.
+      const f = sstep(0.88, 1, p);
+      camera.position.x *= 1 - f;
+      tmp.x *= 1 - f;
+      tmp.y += 0.1 * f;
+      camera.position.z += 0.5 * f;
+      // Looking down at first: the shell a little lower on screen, clear of the opening words.
+      tmp.z -= 0.7 * (1 - sstep(0.18, 0.34, p));
     } else {
-      // Wide screens: frame the shell right of centre, leaving open water for the words on the left.
-      const k = 1 - sstep(0.8, 0.9, p);
-      tmp.x -= 0.17 * camera.position.distanceTo(tmp) * k;
+      // Wide screens: the subject right of centre, leaving open water for the words on the left.
+      tmp.x -= 0.16 * camera.position.distanceTo(tmp);
     }
-    const near = sstep(0.8, 1, p);
     const amp = 0.012;
     camera.position.x += Math.sin(time * 0.31) * amp + Math.sin(time * 0.13) * amp * 0.7;
     camera.position.y += Math.sin(time * 0.23 + 1) * amp * 0.8;
@@ -695,34 +776,25 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     camera.updateMatrixWorld();
     right.setFromMatrixColumn(camera.matrixWorld, 0);
     upv.setFromMatrixColumn(camera.matrixWorld, 1);
-    const par = 0.07 * (1 - near * 0.7);
+    const par = 0.05;
     camera.position.addScaledVector(right, pointerS.x * par).addScaledVector(upv, pointerS.y * par * 0.6);
     camera.lookAt(tmp);
     camera.updateMatrixWorld();
 
-    // The oyster: a first slight parting, then it opens on its hinge.
-    const crack = 0.05 * sstep(0.12, 0.16, p);
-    const open = crack + 0.95 * easeInOut(sstep(0.16, 0.32, p));
-    const breath = open > 0.98 ? Math.sin(time * 0.6) * 0.012 : 0;
-    oyster.lid.rotation.x = -(open * 1.28 + breath);
-    oyster.group.position.y = OY - open * 0.006;
-    key.intensity = 7 * easeInOut(sstep(0.2, 0.4, p));
-    cu.uRingT.value = sstep(0.01, 0.2, p) + 0.0 * time;
-
-    // Exposure: a touch brighter in the open water, settling for the macro.
-    // The opening frame darkens a touch as the shell grows; under water it settles.
-    post.uniforms.uExposure.value =
-      0.82 - 0.1 * sstep(0.0, 0.15, p) + 0.2 * sstep(0.45, 0.6, p) + 0.15 * near;
-    post.uniforms.uRays.value = 2.2;
-    const g = sstep(0.475, 0.49, p) * (1 - sstep(0.52, 0.535, p));
-    post.uniforms.uGlitch.value = g * (0.6 + 0.4 * Math.abs(Math.sin(time * 37)));
     const underCam = camera.position.y < SURFACE_Y;
+    post.uniforms.uExposure.value = underCam ? 1.0 : 0.92;
+    post.uniforms.uRays.value = 2.2;
+    post.uniforms.uGlitch.value = 0;
     fog.color.copy(underCam ? fogUnder : fogAir);
-    fog.density = underCam ? 0.2 : 0.03;
-    bubMat.uniforms.uOpacity.value = sstep(0.82, 0.92, p);
-    dawn.intensity = 1.8 * sstep(0.42, 0.58, p);
+    fog.density = underCam ? 0.16 : 0.02;
+    bubMat.uniforms.uOpacity.value = sstep(0.8, 0.9, p);
     snow.visible = underCam;
+    // The bed lies far below: from above, the deep water hides it.
+    sea.visible = underCam;
+    stones.forEach((m) => (m.visible = underCam));
+    extras.forEach((o) => (o.group.visible = underCam));
     scene.environmentIntensity = underCam ? 0.5 : 0.75;
+    innerMat.envMapIntensity = underCam ? 0.35 : 0.75;
     const snowMat = snow.material as THREE.ShaderMaterial;
     snowMat.uniforms.uFocus.value = camera.position.distanceTo(tmp);
     snowMat.uniforms.uCam.value.copy(camera.position);

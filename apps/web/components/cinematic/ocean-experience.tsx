@@ -1,37 +1,39 @@
 'use client';
 // Home hero (Dec 2026): one continuous camera move, played by scroll (pinned for ~5 screens).
-//   0.00–0.15  straight down through shallow water at a closed oyster        "Born From The Depths."
-//   0.15–0.45  the oyster opens on its pearl                                  "The sea, made tangible."
-//   0.45–0.58  the camera tilts up to the horizon, through a brief glitch     "Salt on skin. Softness within."
-//   0.58–0.80  across the sea at dawn: shell above the waterline, pearl below "Let the world fall quiet."
-//   0.80–1.00  below the surface, settling on the pearl; the piece's card comes in
-// Text lines fade out, then the next fades in; they never move. The 3D scene loads after first paint; until then
-// (and for reduced motion or no WebGL) a still stands in.
+//   0.00–0.15  straight down on open water, a pale oyster floating at the centre    "Born From The Depths."
+//   0.15–0.30  rings spread from it as the camera comes down
+//   0.30–0.45  the oyster opens on its pearl                                       "The sea, made tangible."
+//   0.45–0.60  the pearl lifts out and hangs above the shell
+//   0.60–0.75  round to a low, frontal view at the waterline                       "Salt on skin. Softness within."
+//   0.75–0.90  shell and pearl settle beneath the surface; the camera follows them under
+//   0.90–1.00  the closing composition under water: "Nature's Rarest Creation.", the collection, the categories
+// Text fades in and out in place; it never moves. The 3D scene loads after first paint; until then (and for reduced
+// motion or no WebGL) a still stands in.
 import Link from 'next/link';
 import { useCallback, useRef } from 'react';
 import { smooth, useCinematic } from './use-cinematic';
 
-export interface FeaturedPiece {
-  name: string;
-  text: string;
-  price: string;
+export interface HeroCategory {
+  label: string;
   href: string;
-  finishes: Array<{ label: string; href: string; current: boolean }>;
+  image: string | null;
 }
 
 const LINES: Array<{ at: [number, number]; eyebrow?: string; text: string }> = [
   { at: [0.0, 0.15], eyebrow: 'Sahyadri Pearls', text: 'Born From The Depths.' },
-  { at: [0.25, 0.45], text: 'The sea, made tangible.' },
-  { at: [0.5, 0.58], text: 'Salt on skin. Softness within.' },
-  { at: [0.6, 0.8], text: 'Let the world fall quiet.' },
+  { at: [0.31, 0.45], text: 'The sea, made tangible.' },
+  { at: [0.6, 0.75], text: 'Salt on skin. Softness within.' },
 ];
 const FADE = 0.025;
+const FINAL = 0.9;
 
-export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
+export function OceanExperience({ categories, href }: { categories: HeroCategory[]; href: string }) {
   const lines = useRef<Array<HTMLDivElement | null>>([]);
   const sub = useRef<HTMLParagraphElement>(null);
   const hint = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
+  const closing = useRef<HTMLDivElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+  const tiles = useRef<Array<HTMLLIElement | null>>([]);
 
   // Written straight to the DOM from the render loop, in step with the 3D (no React re-renders).
   const paint = useCallback((p: number) => {
@@ -44,14 +46,21 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
     });
     if (sub.current) sub.current.style.opacity = String(1 - smooth(0.06, 0.12, p));
     if (hint.current) hint.current.style.opacity = String(1 - smooth(0, 0.035, p));
-    const c = card.current;
-    if (c) {
-      const o = smooth(0.86, 0.95, p);
-      c.style.opacity = String(o);
-      c.style.transform = `translate3d(0, ${((1 - o) * 20).toFixed(1)}px, 0)`;
-      c.style.visibility = o < 0.01 ? 'hidden' : 'visible';
-      c.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
-    }
+    const show = (el: HTMLElement | null, o: number) => {
+      if (!el) return;
+      el.style.opacity = String(o);
+      el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      el.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
+    };
+    show(closing.current, smooth(FINAL, FINAL + 0.05, p));
+    const t = smooth(FINAL + 0.02, FINAL + 0.07, p);
+    show(tray.current, t);
+    tiles.current.forEach((el, k) => {
+      if (!el) return;
+      const o = smooth(FINAL + 0.02 + k * 0.008, FINAL + 0.06 + k * 0.008, p);
+      el.style.opacity = String(o);
+      el.style.transform = `translate3d(0, ${((1 - o) * 18).toFixed(1)}px, 0)`;
+    });
   }, []);
 
   const { root, canvas, mode, ready } = useCinematic({
@@ -69,13 +78,13 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
     },
   });
 
-  if (mode === 'static') return <OceanStill piece={piece} />;
+  if (mode === 'static') return <OceanStill categories={categories} href={href} />;
 
   return (
     <section
       ref={root}
       aria-label="Born from the depths"
-      className="relative h-[480svh] bg-[#0c4652] lg:h-[600svh]"
+      className="relative h-[480svh] bg-[#0b4446] lg:h-[600svh]"
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <img
@@ -94,7 +103,7 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
         {/* A soft shade behind the words, so white type holds on bright water and sky. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,rgba(4,22,30,0.38),rgba(4,22,30,0)_55%)] lg:w-[60%]"
+          className="pointer-events-none absolute inset-y-0 left-0 w-full bg-[linear-gradient(90deg,rgba(4,22,30,0.4),rgba(4,22,30,0)_55%)] lg:w-[60%]"
         />
 
         {LINES.map((l, i) => (
@@ -104,7 +113,7 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
               lines.current[i] = el;
             }}
             style={i ? { opacity: 0, visibility: 'hidden' } : undefined}
-            className="pointer-events-none absolute top-[18%] left-0 max-w-[40rem] px-6 text-white lg:top-1/2 lg:left-[6%] lg:-translate-y-1/2 lg:px-0"
+            className="pointer-events-none absolute top-[14%] left-0 max-w-[40rem] px-6 text-white lg:top-1/2 lg:left-[6%] lg:-translate-y-1/2 lg:px-0"
           >
             {l.eyebrow && <p className="lux-track mb-5 text-[11px] text-white/75">{l.eyebrow}</p>}
             {i === 0 ? (
@@ -138,13 +147,21 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
           </span>
         </div>
 
-        {piece && (
+        {/* The close: the line, the collection, and the way into each category. */}
+        <div
+          ref={closing}
+          style={{ opacity: 0, visibility: 'hidden' }}
+          className="absolute top-[11%] left-0 max-w-[36rem] px-6 text-white lg:top-[24%] lg:left-[6%] lg:px-0"
+        >
+          <Closing href={href} />
+        </div>
+        {categories.length > 0 && (
           <div
-            ref={card}
+            ref={tray}
             style={{ opacity: 0, visibility: 'hidden' }}
-            className="absolute inset-x-4 bottom-4 lg:inset-x-auto lg:top-1/2 lg:right-[6%] lg:bottom-auto lg:-mt-[190px] lg:w-[380px]"
+            className="absolute inset-x-0 bottom-5 lg:right-auto lg:bottom-[8%] lg:left-[6%]"
           >
-            <PieceCard piece={piece} />
+            <Categories categories={categories} tiles={tiles} />
           </div>
         )}
       </div>
@@ -152,48 +169,74 @@ export function OceanExperience({ piece }: { piece: FeaturedPiece | null }) {
   );
 }
 
-function PieceCard({ piece }: { piece: FeaturedPiece }) {
+function Closing({ href }: { href: string }) {
   return (
-    <div className="rounded-[26px] border border-white/20 bg-white/10 p-5 text-white sm:p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.6)] backdrop-blur-[24px] lg:p-8">
-      <p className="lux-track text-[10px] text-white/70">The Signature Collection</p>
-      <h2 className="mt-2 font-serif text-[26px] sm:mt-3 sm:text-[30px] leading-[1.05] font-normal lg:text-[36px]">
-        {piece.name}
+    <>
+      <h2 className="font-serif text-[clamp(40px,5.2vw,84px)] leading-[1.0] font-normal tracking-[-0.015em]">
+        Nature&rsquo;s Rarest Creation.
       </h2>
-      <p className="mt-3 hidden text-[13px] leading-relaxed text-white/80 sm:block">{piece.text}</p>
-      {piece.finishes.length > 1 && (
-        <div className="mt-5">
-          <p className="lux-track text-[10px] text-white/60">Finish</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {piece.finishes.map((f) => (
-              <Link
-                key={f.href}
-                href={f.href}
-                aria-current={f.current || undefined}
-                className={`rounded-full border px-3.5 py-1.5 text-[12px] transition-colors duration-500 ${f.current ? 'border-white bg-white text-ink' : 'border-white/30 text-white hover:border-white'}`}
-              >
-                {f.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="mt-5 flex items-center justify-between gap-4 border-t border-white/15 pt-5">
-        <span className="price text-[15px] whitespace-nowrap lg:text-[17px]">{piece.price}</span>
-        <Link
-          href={piece.href}
-          className="lux-track inline-flex min-h-11 items-center rounded-full bg-white px-6 text-[11px] whitespace-nowrap text-ink transition-colors duration-500 hover:bg-[#e9dcc0]"
-        >
-          View the piece
-        </Link>
-      </div>
-    </div>
+      <p className="font-sub mt-5 max-w-[24rem] text-[16px] leading-relaxed text-white/85 lg:text-[18px]">
+        An extraordinary beauty, born from the ocean.
+      </p>
+      <Link
+        href={href}
+        className="lux-track mt-7 inline-flex min-h-11 items-center gap-3 border-b border-white/60 pb-1 text-[11px] text-white transition-colors duration-500 hover:border-white"
+      >
+        Discover the Collection <span aria-hidden>→</span>
+      </Link>
+    </>
+  );
+}
+
+function Categories({
+  categories,
+  tiles,
+}: {
+  categories: HeroCategory[];
+  tiles?: React.RefObject<Array<HTMLLIElement | null>>;
+}) {
+  return (
+    <nav aria-label="Shop by category">
+      <ul className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto px-4 lg:gap-3 lg:overflow-visible lg:px-0">
+        {categories.map((c, k) => (
+          <li
+            key={c.href}
+            ref={
+              tiles
+                ? (el) => {
+                    tiles.current[k] = el;
+                  }
+                : undefined
+            }
+            className="shrink-0 snap-start"
+          >
+            <Link
+              href={c.href}
+              className="group block w-[100px] overflow-hidden rounded-[20px] border border-white/20 bg-white/10 text-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)] backdrop-blur-[22px] transition-colors duration-500 hover:border-white/50 lg:w-[112px]"
+            >
+              <span className="nacre m-1.5 block h-[84px] overflow-hidden rounded-[14px] lg:h-[96px]">
+                {c.image && (
+                  <img
+                    src={c.image}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
+              </span>
+              <span className="block truncate px-3 pt-0.5 pb-2.5 text-[10px] lux-track">{c.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
 /** Reduced motion or no WebGL: the same story in stills. */
-function OceanStill({ piece }: { piece: FeaturedPiece | null }) {
+function OceanStill({ categories, href }: { categories: HeroCategory[]; href: string }) {
   return (
-    <section aria-label="Born from the depths" className="bg-[#0c4652] text-white">
+    <section aria-label="Born from the depths" className="bg-[#0b4446] text-white">
       <div className="relative flex min-h-[88svh] items-center overflow-hidden px-6 lg:px-[6%]">
         <img
           src="/cinematic/ocean-hero.webp"
@@ -211,16 +254,19 @@ function OceanStill({ piece }: { piece: FeaturedPiece | null }) {
           </p>
         </div>
       </div>
-      <div className="relative flex min-h-[80svh] items-end overflow-hidden px-4 py-10 lg:items-center lg:justify-end lg:px-[6%]">
+      <div className="relative flex min-h-[88svh] flex-col justify-between gap-10 overflow-hidden py-10 lg:px-[6%] lg:py-[8%]">
         <img
           src="/cinematic/oyster-open.webp"
-          alt="An open pearl oyster with its pearl, under water"
+          alt="A pearl above an open oyster, under water"
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        {piece && (
-          <div className="relative w-full lg:w-[380px]">
-            <PieceCard piece={piece} />
+        <div className="relative max-w-[36rem] px-6 lg:px-0">
+          <Closing href={href} />
+        </div>
+        {categories.length > 0 && (
+          <div className="relative">
+            <Categories categories={categories} />
           </div>
         )}
       </div>

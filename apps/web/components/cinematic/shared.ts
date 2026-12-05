@@ -52,6 +52,7 @@ export function withCaustics<T extends THREE.Material>(mat: T, u: CausticUniform
             rings += exp(-pow((rd - rr) * 9.0, 2.0)) * smoothstep(0.0, 0.2, rr) * (1.0 - smoothstep(1.2, 3.2, rr));
           }
           vec3 m = vec3(uCausticBase) + cs * uCaustic * (1.0 + rings * 1.5) + rings * 0.35;
+          m = mix(vec3(1.0), m, smoothstep(uSurfaceY + 0.02, uSurfaceY - 0.04, vCWPos.y)); // in air, plain sunlight
           reflectedLight.directDiffuse *= m;
           reflectedLight.directSpecular *= mix(vec3(1.0), m, 0.6);
         }`,

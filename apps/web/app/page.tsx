@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { OceanExperience, type FeaturedPiece } from '@/components/cinematic/ocean-experience';
+import { OceanExperience } from '@/components/cinematic/ocean-experience';
 import { PearlJourney } from '@/components/cinematic/pearl-journey';
-import { formatINR } from '@sahyadri/shared';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
 import { IconFor } from '@/components/icons';
@@ -103,24 +102,6 @@ export default async function HomePage() {
       href: '/collections/signature',
       image: img(crown ?? ring)!,
     });
-  // The piece the film ends on, with its three gold finishes (one product per finish).
-  const lead0 = crown ?? ring;
-  const piece: FeaturedPiece | null = lead0
-    ? {
-        name: lead0.name.split(' · ')[0],
-        text: 'A single cultured pearl in an open filigree crown, so the light reaches it from every side. Made to order.',
-        price:
-          lead0.priceOnRequest || lead0.pricePaise == null ? 'Price on request' : formatINR(lead0.pricePaise),
-        href: `/product/${lead0.slug}`,
-        finishes: signature
-          .filter((p) => designOf(p) === designOf(lead0))
-          .map((p) => ({
-            label: (p.name.split(' · ')[1] ?? 'Gold').replace(/ finish$/i, ''),
-            href: `/product/${p.slug}`,
-            current: p.id === lead0.id,
-          })),
-      }
-    : null;
   // The owner's own points (Admin → Content → home.trust) win; until they write them, only what the store's settings
   // actually say: delivery, the delivery window, returns, and a way to talk to us.
   const sf = site?.storefront;
@@ -140,7 +121,7 @@ export default async function HomePage() {
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
       {/* The film: the ocean, the oyster opening on its pearl, and the collections rising from it. */}
-      <OceanExperience piece={piece} />
+      <OceanExperience categories={categoryTiles} href="/collections/signature" />
 
       {/* Why buy here, in four lines. */}
       <div className="border-b border-line bg-surface">
