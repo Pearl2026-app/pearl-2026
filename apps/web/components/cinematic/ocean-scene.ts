@@ -848,6 +848,12 @@ export function createOceanScene(canvas: HTMLCanvasElement, opts: OceanOptions) 
     setPointer(x: number, y: number) {
       pointer.set(x, y);
     },
+    /** Renders one exact frame at progress p and scene time t (seconds), with no smoothing: for rendering the film. */
+    renderAt(p: number, t: number) {
+      target = shown = clamp01(p);
+      time = t;
+      frame(0);
+    },
     resize,
     start() {
       if (running) return;

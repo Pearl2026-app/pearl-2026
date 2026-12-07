@@ -22,6 +22,8 @@ export function useCinematic<S extends Scene>(opts: {
   onScroll?: (p: number) => void;
   /** Start loading this far before the section reaches the screen. */
   eager?: boolean;
+  /** False for scenes that do not need WebGL (a pre-rendered film). */
+  webgl?: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -33,7 +35,8 @@ export function useCinematic<S extends Scene>(opts: {
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setMode(reduce || !supportsWebGL2() ? 'static' : 'cinematic');
+    const gl = optsRef.current.webgl === false || supportsWebGL2();
+    setMode(reduce || !gl ? 'static' : 'cinematic');
   }, []);
 
   useEffect(() => {

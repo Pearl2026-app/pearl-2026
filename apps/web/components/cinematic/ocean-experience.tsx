@@ -1,17 +1,20 @@
 'use client';
-// Home hero (Dec 2026): one continuous camera move, played by scroll (pinned for ~5 screens).
-//   0.00–0.15  straight down on open water, a pale oyster floating at the centre    "Born From The Depths."
-//   0.15–0.30  rings spread from it as the camera comes down
-//   0.30–0.45  the oyster opens on its pearl                                       "The sea, made tangible."
-//   0.45–0.60  the pearl lifts out and hangs above the shell
-//   0.60–0.75  round to a low, frontal view at the waterline                       "Salt on skin. Softness within."
-//   0.75–0.90  shell and pearl settle beneath the surface; the camera follows them under
-//   0.90–1.00  the closing composition under water: "Nature's Rarest Creation.", the collection, the categories
-// Text fades in and out in place; it never moves. The 3D scene loads after first paint; until then (and for reduced
-// motion or no WebGL) a still stands in.
+// Home hero: a pre-rendered film of the sea, played by scroll (pinned for ~5 screens), in five chapters.
+//   0.00–0.28  The sea: straight down on open water, a pale oyster floating, rings spreading    "Born From The Depths."
+//   0.28–0.45  The shell: the oyster opens on its pearl                                       "Years of patience, opened to the light."
+//   0.45–0.74  The pearl: it lifts out; the camera comes round to the waterline                "Lifted from the sea, touched by the sun."
+//   0.74–0.90  Beneath the surface: shell and pearl settle under water; the camera follows    "Down where the light turns soft."
+//   0.90–1.00  Yours to keep: "Nature's Rarest Creation.", the collection, the categories
+// The film's frames are rendered from components/cinematic/ocean-scene.ts (see scripts in docs/CINEMATIC.md) and
+// live in public/cinematic/film. Text fades in and out in place; it never moves. Reduced motion gets stills.
 import Link from 'next/link';
 import { useCallback, useRef } from 'react';
+import { createFilmPlayer } from './film-player';
 import { smooth, useCinematic } from './use-cinematic';
+
+const FILM = '/cinematic/film';
+const FRAMES = 240;
+const last = String(FRAMES - 1).padStart(3, '0');
 
 export interface HeroCategory {
   label: string;
@@ -21,8 +24,16 @@ export interface HeroCategory {
 
 const LINES: Array<{ at: [number, number]; eyebrow?: string; text: string }> = [
   { at: [0.0, 0.15], eyebrow: 'Sahyadri Pearls', text: 'Born From The Depths.' },
-  { at: [0.31, 0.45], text: 'The sea, made tangible.' },
-  { at: [0.6, 0.75], text: 'Salt on skin. Softness within.' },
+  { at: [0.31, 0.45], text: 'Years of patience, opened to the light.' },
+  { at: [0.6, 0.74], text: 'Lifted from the sea, touched by the sun.' },
+  { at: [0.77, 0.88], text: 'Down where the light turns soft.' },
+];
+const CHAPTERS: Array<[number, string]> = [
+  [0, 'The sea'],
+  [0.28, 'The shell'],
+  [0.45, 'The pearl'],
+  [0.74, 'Beneath the surface'],
+  [0.9, 'Yours to keep'],
 ];
 const FADE = 0.025;
 const FINAL = 0.9;
@@ -34,6 +45,10 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
   const closing = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
   const tiles = useRef<Array<HTMLLIElement | null>>([]);
+  const railNum = useRef<HTMLSpanElement>(null);
+  const railLabel = useRef<HTMLSpanElement>(null);
+  const railBar = useRef<HTMLElement>(null);
+  const chapter = useRef(-1);
 
   // Written straight to the DOM from the render loop, in step with the 3D (no React re-renders).
   const paint = useCallback((p: number) => {
@@ -46,6 +61,14 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
     });
     if (sub.current) sub.current.style.opacity = String(1 - smooth(0.06, 0.12, p));
     if (hint.current) hint.current.style.opacity = String(1 - smooth(0, 0.035, p));
+    let c = 0;
+    while (c < CHAPTERS.length - 1 && p >= CHAPTERS[c + 1][0]) c++;
+    if (c !== chapter.current) {
+      chapter.current = c;
+      if (railNum.current) railNum.current.textContent = `0${c + 1} / 0${CHAPTERS.length}`;
+      if (railLabel.current) railLabel.current.textContent = CHAPTERS[c][1];
+    }
+    if (railBar.current) railBar.current.style.transform = `scaleX(${p.toFixed(4)})`;
     const show = (el: HTMLElement | null, o: number) => {
       if (!el) return;
       el.style.opacity = String(o);
@@ -65,16 +88,12 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
 
   const { root, canvas, mode, ready } = useCinematic({
     eager: true,
+    webgl: false,
     onScroll: paint,
-    load: async (cv, quality) => {
-      const { createOceanScene } = await import('./ocean-scene');
-      const s = createOceanScene(cv, { quality, onFrame: (f) => paint(f.progress) });
-      const onMove = (e: PointerEvent) =>
-        s.setPointer((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1));
-      if (matchMedia('(pointer: fine)').matches)
-        window.addEventListener('pointermove', onMove, { passive: true });
-      const dispose = s.dispose;
-      return { ...s, dispose: () => (window.removeEventListener('pointermove', onMove), dispose()) };
+    load: async (cv) => {
+      const film = createFilmPlayer(cv, { base: FILM, frames: FRAMES, onFrame: paint });
+      await film.ready;
+      return film;
     },
   });
 
@@ -87,18 +106,17 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
       className="relative h-[480svh] bg-[#0b4446] lg:h-[600svh]"
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <img
-          src="/cinematic/ocean-hero.webp"
-          alt=""
-          fetchPriority="high"
+        <Still
+          frame="000"
+          priority
           className="absolute inset-0 h-full w-full object-cover"
-          style={{ opacity: ready ? 0 : 1, transition: 'opacity 1.4s var(--ease-silk)' }}
+          style={{ opacity: ready ? 0 : 1, transition: 'opacity 0.8s var(--ease-silk)' }}
         />
         <canvas
           ref={canvas}
           aria-hidden
           className="absolute inset-0 h-full w-full"
-          style={{ opacity: ready ? 1 : 0, transition: 'opacity 1.4s var(--ease-silk)' }}
+          style={{ opacity: ready ? 1 : 0, transition: 'opacity 0.8s var(--ease-silk)' }}
         />
         {/* A soft shade behind the words, so white type holds on bright water and sky. */}
         <div
@@ -121,7 +139,7 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
                 {l.text}
               </h1>
             ) : (
-              <p className="font-serif text-[clamp(40px,5.6vw,88px)] leading-[1.0] font-normal tracking-[-0.015em]">
+              <p className="max-w-[26rem] font-serif text-[clamp(36px,4.2vw,66px)] leading-[1.04] font-normal tracking-[-0.015em] lg:max-w-[30rem]">
                 {l.text}
               </p>
             )}
@@ -144,6 +162,22 @@ export function OceanExperience({ categories, href }: { categories: HeroCategory
           <span className="lux-track text-[10px]">Scroll</span>
           <span className="relative h-12 w-px overflow-hidden bg-white/20">
             <span className="cine-scroll-dot absolute inset-x-0 top-0 h-4 bg-white" />
+          </span>
+        </div>
+
+        {/* Where you are in the film. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-6 bottom-6 hidden items-center gap-4 text-white/80 lg:right-[6%] lg:bottom-8 lg:flex"
+        >
+          <span ref={railLabel} className="lux-track text-[10px]">
+            {CHAPTERS[0][1]}
+          </span>
+          <span ref={railNum} className="lux-track text-[10px] tabular-nums">
+            01 / 0{CHAPTERS.length}
+          </span>
+          <span className="relative h-px w-28 overflow-hidden bg-white/25">
+            <i ref={railBar} className="absolute inset-0 origin-left scale-x-0 bg-white" />
           </span>
         </div>
 
@@ -238,12 +272,7 @@ function OceanStill({ categories, href }: { categories: HeroCategory[]; href: st
   return (
     <section aria-label="Born from the depths" className="bg-[#0b4446] text-white">
       <div className="relative flex min-h-[88svh] items-center overflow-hidden px-6 lg:px-[6%]">
-        <img
-          src="/cinematic/ocean-hero.webp"
-          alt=""
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        <Still frame="000" priority className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative max-w-[40rem]">
           <p className="lux-track mb-5 text-[11px] text-white/75">Sahyadri Pearls</p>
           <h1 className="font-serif text-[clamp(44px,6.6vw,104px)] leading-[0.98] font-normal">
@@ -255,10 +284,9 @@ function OceanStill({ categories, href }: { categories: HeroCategory[]; href: st
         </div>
       </div>
       <div className="relative flex min-h-[88svh] flex-col justify-between gap-10 overflow-hidden py-10 lg:px-[6%] lg:py-[8%]">
-        <img
-          src="/cinematic/oyster-open.webp"
+        <Still
+          frame={last}
           alt="A pearl above an open oyster, under water"
-          loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="relative max-w-[36rem] px-6 lg:px-0">
@@ -271,5 +299,34 @@ function OceanStill({ categories, href }: { categories: HeroCategory[]; href: st
         )}
       </div>
     </section>
+  );
+}
+
+/** One frame of the film: the portrait cut on phones held upright, the wide cut elsewhere. */
+function Still({
+  frame,
+  alt = '',
+  priority,
+  className,
+  style,
+}: {
+  frame: string;
+  alt?: string;
+  priority?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <picture>
+      <source media="(max-width: 900px) and (orientation: portrait)" srcSet={`${FILM}/portrait/${frame}.webp`} />
+      <img
+        src={`${FILM}/wide/${frame}.webp`}
+        alt={alt}
+        fetchPriority={priority ? 'high' : undefined}
+        loading={priority ? undefined : 'lazy'}
+        className={className}
+        style={style}
+      />
+    </picture>
   );
 }
