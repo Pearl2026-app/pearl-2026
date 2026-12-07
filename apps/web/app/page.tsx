@@ -3,6 +3,7 @@ import { OceanExperience } from '@/components/cinematic/ocean-experience';
 import { PearlJourney } from '@/components/cinematic/pearl-journey';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
+import { NacreHero } from '@/components/nacre-hero';
 import { IconFor } from '@/components/icons';
 import { Turntable } from '@/components/turntable';
 import { Container } from '@/components/ui';
@@ -42,6 +43,8 @@ interface Home {
     rating: number | null;
   }>;
 }
+
+const USE_NACRE_HERO: boolean = true;
 
 export const metadata = meta({
   title: 'Sahyadri Pearls · Pearl jewellery in gold',
@@ -120,8 +123,13 @@ export default async function HomePage() {
     <>
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
-      {/* The film: the ocean, the oyster opening on its pearl, and the collections rising from it. */}
-      <OceanExperience categories={categoryTiles} href="/collections/signature" />
+      {/* NACRE-style hero: the signature ring turning in the sea as you scroll. Set USE_NACRE_HERO to false at the top
+          of this file to bring back the ocean film. */}
+      {USE_NACRE_HERO ? (
+        <NacreHero href={crownHref} />
+      ) : (
+        <OceanExperience categories={categoryTiles} href="/collections/signature" />
+      )}
 
       {/* Why buy here, in four lines. */}
       <div className="border-b border-line bg-surface">
