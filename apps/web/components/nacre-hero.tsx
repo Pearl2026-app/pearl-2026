@@ -1,8 +1,8 @@
 'use client';
-// Home hero in the NACRE style: a sea backdrop that slowly pushes in as you scroll (drawn in CSS, or a photo passed
-// in as `photo`), the signature ring resting in a pool of light and turning a full 360° with the scroll (drawn frame by frame from /public/nacre/ring),
-// a loading veil, the serif headline with one italic word, a glass pill, and the bottom rail with scroll cue and
-// progress. Reduced motion: one still frame, no scroll effects.
+// Home hero in the NACRE style, as a five-chapter scroll journey: the signature ring resting on a sunlit sea, a dive
+// below the surface, three chapters while the ring turns and drifts in open water, then a glass bubble and a shop
+// card. The sea is drawn in CSS; pass `surface` / `depth` photos to use real imagery instead. The ring is drawn frame
+// by frame from /public/nacre/ring (120 turntable stills, background removed). Reduced motion: the first chapter only.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import s from './nacre-hero.module.css';
@@ -10,73 +10,91 @@ import s from './nacre-hero.module.css';
 const FRAMES = 120;
 const src = (i: number) => `/nacre/ring/${String(i).padStart(3, '0')}.webp`;
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)));
 
-// Where the ring sits in each backdrop (fractions of a 16:9 or 9:16 frame) and how wide it is against it.
-const WIDE = { w: 1920, h: 1080, cx: 0.5, cy: 0.54, ring: 0.24 };
-const TALL = { w: 1080, h: 1920, cx: 0.5, cy: 0.5, ring: 0.5 };
+const LABELS = ['Scroll to discover', 'The piece', 'The craft', 'Beneath the surface', 'Yours to wear'];
+const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
+const FINISHES = ['Yellow', 'Rose', 'White'];
 
 export function NacreHero({
   href,
-  wordmark = 'SAHYADRI',
-  photo,
+  surface,
+  depth,
 }: {
   href: string;
-  wordmark?: string;
-  /** Optional backdrop photo: a 16:9 image and, for phones, a 9:16 one. Without it the sea is drawn in CSS. */
-  photo?: { wide: string; tall?: string };
+  /** Optional photos: the sea seen from above, and the open water below. Without them both are drawn in CSS. */
+  surface?: string;
+  depth?: string;
 }) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const bg = useRef<HTMLDivElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const depthRef = useRef<HTMLDivElement>(null);
+  const motesRef = useRef<HTMLCanvasElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLCanvasElement>(null);
-  const pool = useRef<HTMLDivElement>(null);
-  const copy = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLElement>(null);
+  const num = useRef<HTMLSpanElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const [finish, setFinish] = useState(0);
+
+  const goTo = (i: number) => {
+    const el = section.current;
+    const st = stage.current;
+    if (!el || !st) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const headH = parseFloat(getComputedStyle(el).getPropertyValue('--nh-top')) || 0;
+    window.scrollTo({ top: top - headH + MARKS[i] * (el.offsetHeight - st.clientHeight) + 2, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const el = section.current;
     const st = stage.current;
     const cv = ring.current;
+    const mc = motesRef.current;
     const ctx = cv?.getContext('2d');
-    if (!el || !st || !cv || !ctx) return;
-    // The site header is sticky, so the stage pins just below it and fills the rest of the screen.
+    const mctx = mc?.getContext('2d');
+    if (!el || !st || !cv || !mc || !ctx || !mctx) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const copies = Array.from(st.querySelectorAll<HTMLElement>('[data-win]')).map((c) => ({
+      el: c,
+      w: c.dataset.win!.split(',').map(Number),
+    }));
+    const imgs: HTMLImageElement[] = [];
+    const motes = Array.from({ length: 70 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.3,
+      v: Math.random() * 0.00025 + 0.00008,
+    }));
     let top = 0;
-    const measureTop = () => {
+    let W = 0;
+    let H = 0;
+    let wide = true;
+    let current = -1;
+    let raf = 0;
+    let visible = true;
+
+    const measure = () => {
       const head = document.querySelector('header');
       const pos = head ? getComputedStyle(head).position : '';
       top = head && (pos === 'sticky' || pos === 'fixed') ? head.offsetHeight : 0;
       el.style.setProperty('--nh-top', `${top}px`);
-    };
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const imgs: HTMLImageElement[] = [];
-    let current = -1;
-    let raf = 0;
-    let box = { x: 0, y: 0, w: 0, h: 0 };
-
-    // Place the ring canvas over the shell, following object-fit: cover of whichever backdrop is showing.
-    const place = () => {
-      const vw = st.clientWidth;
-      const vh = st.clientHeight;
-      const art = vw / vh < 0.9 ? TALL : WIDE;
-      const k = Math.max(vw / art.w, vh / art.h);
-      const w = art.w * k * art.ring;
-      const h = w * (880 / 720);
-      box = { x: vw / 2 + (art.cx - 0.5) * art.w * k - w / 2, y: vh / 2 + (art.cy - 0.5) * art.h * k - h / 2, w, h };
+      W = st.clientWidth;
+      H = st.clientHeight;
+      wide = W / H >= 0.9;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.style.left = `${box.x}px`;
-      cv.style.top = `${box.y}px`;
-      cv.style.width = `${w}px`;
-      cv.style.height = `${h}px`;
-      if (pool.current) {
-        const ps = pool.current.style;
-        ps.left = `${box.x - w * 0.35}px`;
-        ps.top = `${box.y + h * 0.2}px`;
-        ps.width = `${w * 1.7}px`;
-        ps.height = `${h * 0.9}px`;
-      }
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
+      const base = wide ? Math.min(W * 0.36, H * 0.78) : W * 0.95;
+      cv.style.width = `${base}px`;
+      cv.style.height = `${(base * 880) / 720}px`;
+      cv.width = Math.round(base * dpr);
+      cv.height = Math.round(((base * 880) / 720) * dpr);
+      mc.width = W;
+      mc.height = H;
       current = -1;
     };
 
@@ -97,60 +115,128 @@ export function NacreHero({
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(img, 0, 0, cv.width, cv.height);
     };
+    const drawMotes = (t: number) => {
+      mctx.clearRect(0, 0, W, H);
+      mctx.fillStyle = '#e9fbff';
+      for (const m of motes) {
+        const y = (((m.y - t * m.v) % 1) + 1) % 1;
+        mctx.globalAlpha = 0.25 + m.r * 0.2;
+        mctx.beginPath();
+        mctx.arc(m.x * W + Math.sin(t / 900 + m.y * 9) * 6, y * H, m.r, 0, 7);
+        mctx.fill();
+      }
+    };
 
-    const tick = () => {
+    const frame = (t: number) => {
       raf = 0;
       const r = el.getBoundingClientRect();
-      const p = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - st.clientHeight));
-      draw(Math.round(p * (FRAMES - 1)));
-      if (still) return;
-      if (bg.current) bg.current.style.transform = `scale(${1 + p * 0.14})`;
-      cv.style.transform = `translate3d(0, ${-p * 6}vh, 0) scale(${1 + p * 0.12})`;
-      if (copy.current) {
-        const o = clamp(1 - p * 2.4);
-        copy.current.style.opacity = String(o);
-        copy.current.style.transform = `translate3d(0, ${-p * 70}px, 0)`;
-        copy.current.style.pointerEvents = o < 0.1 ? 'none' : '';
+      const p = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - H));
+
+      // Backdrop: push into the surface, then dissolve into the depths.
+      const sf = surfaceRef.current;
+      const dp = depthRef.current;
+      if (sf) {
+        sf.style.transform = `scale(${lerp(1, 1.9, span(p, 0.1, 0.3))})`;
+        sf.style.opacity = String(1 - span(p, 0.17, 0.3));
+        sf.style.filter = `blur(${lerp(0, 6, span(p, 0.16, 0.3))}px)`;
       }
-      if (track.current) track.current.style.transform = `scaleX(${p})`;
+      if (dp) {
+        dp.style.opacity = String(span(p, 0.17, 0.32));
+        dp.style.transform = `scale(${lerp(1.35, 1, span(p, 0.17, 0.5))}) translateY(${lerp(0, -4, span(p, 0.5, 1))}%)`;
+      }
+      mc.style.opacity = String(span(p, 0.22, 0.36));
+
+      // Ring: on the surface → rises into open water → drifts with the chapters → into the bubble.
+      const side = wide
+        ? lerp(0, -0.14, span(p, 0.25, 0.32)) +
+          lerp(0, 0.3, span(p, 0.45, 0.52)) -
+          lerp(0, 0.16, span(p, 0.64, 0.72)) -
+          lerp(0, 0.14, span(p, 0.84, 0.92))
+        : 0;
+      const x = W / 2 + side * W;
+      let y = lerp(H * 0.54, H * (wide ? 0.5 : 0.4), span(p, 0.1, 0.32));
+      let scale =
+        lerp(0.55, 0.78, span(p, 0.1, 0.32)) * lerp(1, 1.08, span(p, 0.66, 0.8)) * lerp(1, 0.9, span(p, 0.84, 0.92));
+      if (!wide) {
+        y = lerp(y, H * 0.27, span(p, 0.84, 0.92));
+        scale *= lerp(1, 0.82, span(p, 0.84, 0.92));
+      }
+      const bob = still ? 0 : Math.sin(t / 1400) * 6 * span(p, 0.2, 0.3);
+      cv.style.transform = `translate3d(${x - cv.offsetWidth / 2}px, ${y - cv.offsetHeight / 2 + bob}px, 0) scale(${scale})`;
+      draw(Math.round(((p * 2) % 1) * (FRAMES - 1)));
+
+      // Glass bubble around the ring at the boutique.
+      const bp = span(p, 0.84, 0.93);
+      const b = bubble.current;
+      if (b) {
+        const bw = cv.offsetWidth * scale * 1.35;
+        const bh = bw * 0.62;
+        b.style.width = `${bw}px`;
+        b.style.height = `${bh}px`;
+        b.style.transform = `translate3d(${x - bw / 2}px, ${y - bh / 2 + bob}px, 0) scale(${lerp(0.6, 1, bp)})`;
+        b.style.opacity = String(bp);
+      }
+
+      // Chapter copy.
+      for (const c of copies) {
+        const [a, bIn, d, e] = c.w;
+        const o = p < a || p > e ? 0 : p < bIn ? (p - a) / (bIn - a) : p <= d ? 1 : 1 - (p - d) / (e - d);
+        c.el.style.opacity = String(o);
+        c.el.style.transform = `translate3d(0, ${(1 - o) * (p < bIn ? 24 : -24)}px, 0)`;
+        c.el.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      }
+
+      // Rail and chapter dots.
+      let ch = 0;
+      MARKS.forEach((m, i) => {
+        if (p >= m - 0.02) ch = i;
+      });
+      if (num.current) num.current.textContent = `0${ch + 1} / 05`;
+      if (label.current) label.current.textContent = LABELS[ch];
+      if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+      dots.current?.querySelectorAll('button').forEach((btn, i) => btn.setAttribute('aria-current', String(i === ch)));
+      if (!still && p > 0.2) drawMotes(t);
+      if (!still && visible) raf = requestAnimationFrame(frame);
     };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
     };
 
-    // First frame and backdrop first, then the rest of the turn in the background.
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) kick();
+    });
+    io.observe(el);
+
+    measure();
     const first = new Image();
     first.src = src(0);
     imgs[0] = first;
     first.onload = () => {
-      place();
-      schedule();
       setReady(true);
+      kick();
       if (still) return;
       for (let i = 1; i < FRAMES; i++) {
         const im = new Image();
         im.decoding = 'async';
         im.src = src(i);
-        im.onload = schedule;
         imgs[i] = im;
       }
     };
     const safety = setTimeout(() => setReady(true), 2500);
-
     const onResize = () => {
-      measureTop();
-      place();
-      schedule();
+      measure();
+      kick();
     };
-    measureTop();
-    place();
-    window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', kick, { passive: true });
+    kick();
     return () => {
       clearTimeout(safety);
       cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', schedule);
+      io.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', kick);
     };
   }, []);
 
@@ -158,58 +244,147 @@ export function NacreHero({
     <section ref={section} className={s.hero} aria-labelledby="hero-title">
       <div ref={stage} className={s.stage}>
         <div className={`${s.veil} ${ready ? s.veilOpen : ''}`} aria-hidden="true">
-          <b>{wordmark}</b>
+          <b>SAHYADRI</b>
           <span />
         </div>
 
-        <div ref={bg} className={s.world} aria-hidden="true">
-          {photo ? (
-            <picture>
-              {photo.tall && <source media="(max-aspect-ratio: 9/10)" srcSet={photo.tall} />}
-              <img src={photo.wide} alt="" fetchPriority="high" decoding="async" />
-            </picture>
-          ) : (
-            <div className={s.sea}>
-              <i className={s.caustics} />
-              <i className={`${s.caustics} ${s.causticsB}`} />
-              <i className={s.rays} />
-            </div>
-          )}
+        <div className={s.world} aria-hidden="true">
+          <div ref={surfaceRef} className={s.layer}>
+            {surface ? (
+              <img src={surface} alt="" fetchPriority="high" decoding="async" />
+            ) : (
+              <div className={s.sea}>
+                <i className={s.caustics} />
+                <i className={`${s.caustics} ${s.causticsB}`} />
+              </div>
+            )}
+          </div>
+          <div ref={depthRef} className={`${s.layer} ${s.depthLayer}`}>
+            {depth ? (
+              <img src={depth} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <div className={s.deep}>
+                <i className={s.glow} />
+                <i className={s.rays} />
+                <i className={s.ripple} />
+                <i className={s.floor} />
+              </div>
+            )}
+          </div>
+          <canvas ref={motesRef} className={s.motes} />
+          <div className={s.shade} />
+          <div ref={bubble} className={s.bubble} />
         </div>
-        <div ref={pool} className={s.pool} aria-hidden="true" />
-        <div className={s.shade} aria-hidden="true" />
         <canvas ref={ring} className={s.ring} role="img" aria-label="Pearl ring in yellow gold" />
 
-        <div className={s.content}>
-          <div ref={copy} className={s.copy}>
-            <p className={s.eyebrow}>Born of the sea</p>
-            <h1 id="hero-title" className={s.title}>
-              An ocean,
+        {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
+        <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win="0,0,0.10,0.17">
+          <p className={s.eyebrow}>Born of the sea</p>
+          <h1 id="hero-title" className={s.title}>
+            An ocean,
+            <br />
+            held <em>close.</em>
+          </h1>
+          <div className={s.bottom}>
+            <p className={s.intro}>
+              A quiet encounter.
               <br />
-              held <em>close.</em>
-            </h1>
-            <div className={s.bottom}>
-              <p className={s.intro}>
-                A quiet encounter.
-                <br />
-                Cultured pearl. Fine gold.
-              </p>
-              <Link className={s.pill} href={href}>
-                Discover the collection <span className={s.arrow} aria-hidden="true">↗</span>
-              </Link>
+              Cultured pearl. Fine gold.
+            </p>
+            <Link className={`${s.pill} ${s.glass}`} href={href}>
+              Discover the ring <span className={s.arrow} aria-hidden="true">↗</span>
+            </Link>
+          </div>
+        </div>
+        <div className={`${s.copy} ${s.right}`} data-win="0.25,0.30,0.40,0.45">
+          <p className={s.eyebrow}>01 / The piece</p>
+          <h2 className={s.h2}>
+            The sea,
+            <br />
+            <em>made to wear.</em>
+          </h2>
+          <div className={s.rule} />
+          <p className={s.text}>
+            One cultured pearl, held in an open crown of gold. A piece that carries the feeling of the sea long after you
+            leave it.
+          </p>
+        </div>
+        <div className={`${s.copy} ${s.left}`} data-win="0.46,0.51,0.60,0.65">
+          <p className={s.eyebrow}>02 / The craft</p>
+          <h2 className={s.h2}>
+            Light on pearl.
+            <br />
+            <em>Gold around it.</em>
+          </h2>
+          <p className={s.text}>An open filigree crown lets the light reach the pearl from every side.</p>
+          <div className={s.notes}>
+            <div className={s.note}>
+              <span>Pearl</span>
+              <strong>Cultured, hand-matched</strong>
+            </div>
+            <div className={s.note}>
+              <span>Setting</span>
+              <strong>Open filigree crown</strong>
+            </div>
+            <div className={s.note}>
+              <span>Finish</span>
+              <strong>Yellow, rose or white gold</strong>
             </div>
           </div>
         </div>
+        <div className={`${s.copy} ${s.left}`} data-win="0.66,0.70,0.77,0.81">
+          <p className={s.eyebrow}>03 / Beneath the surface</p>
+          <h2 className={s.h2}>
+            Let the world
+            <br />
+            <em>fall quiet.</em>
+          </h2>
+          <div className={s.rule} />
+          <p className={s.text}>
+            A moment of stillness.
+            <br />
+            An ocean of your own.
+          </p>
+        </div>
+        <div className={`${s.copy} ${s.right} ${s.shopCopy}`} data-win="0.86,0.92,1.01,1.02">
+          <div className={`${s.card} ${s.glass}`}>
+            <p className={s.eyebrow}>The Signature Collection</p>
+            <h2 className={s.cardTitle}>Pearl crown ring</h2>
+            <p className={s.text}>Cultured pearl in an open gold crown, made to order in your ring size.</p>
+            <div className={s.price}>
+              <span>Choose your gold</span>
+              <strong>On request</strong>
+            </div>
+            <div className={s.finishes} role="group" aria-label="Gold finish">
+              {FINISHES.map((f, i) => (
+                <button key={f} type="button" aria-pressed={finish === i} onClick={() => setFinish(i)}>
+                  {f}
+                </button>
+              ))}
+            </div>
+            <Link className={s.add} href={href}>
+              Enquire about this ring <span className={s.arrow} aria-hidden="true">↗</span>
+            </Link>
+            <p className={s.caption}>SP-JRP-01 · Made to order · Insured delivery across India</p>
+          </div>
+        </div>
 
+        <div ref={dots} className={s.dots} role="group" aria-label="Chapters">
+          {LABELS.map((l, i) => (
+            <button key={l} type="button" aria-label={`0${i + 1}: ${l}`} aria-current={i === 0} onClick={() => goTo(i)}>
+              <i />
+            </button>
+          ))}
+        </div>
         <div className={s.rail} aria-hidden="true">
           <span className={s.cue}>
             <b />
-            Scroll to discover
+            <span ref={label}>Scroll to discover</span>
           </span>
           <span className={s.journey}>
-            01 / 03
+            <span ref={num}>01 / 05</span>
             <span className={s.track}>
-              <i ref={track} />
+              <i ref={bar} />
             </span>
           </span>
         </div>
