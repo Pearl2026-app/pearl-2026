@@ -291,3 +291,13 @@ html.motion-ready [data-reveal='3d'].is-in {
 @media (prefers-reduced-motion: reduce) {
   .cine-scroll-dot { animation: none; }
 }
+
+/* Home hero (components/nacre-hero.tsx): the announcement bar and site header step aside while the opening film plays. */
+header.sticky {
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+body[data-nh-film='on'] header.sticky {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
