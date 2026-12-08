@@ -301,3 +301,103 @@ body[data-nh-film='on'] header.sticky {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Home page under water (components/underwater.tsx): the theme colours turn light-on-sea inside .uw, and a fixed sea
+   sits behind the content. Product and category pictures keep their own pearly grounds. */
+.uw {
+  --color-bg: transparent;
+  --color-surface: rgb(255 255 255 / 0.06);
+  --color-surface-muted: rgb(255 255 255 / 0.09);
+  --color-ink: #f2f0e8;
+  --color-muted: #b9d0cf;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-accent: #efe0cd;
+  --color-accent-hover: #ffffff;
+  --color-accent-soft: rgb(255 255 255 / 0.1);
+  --color-gold: #e6c88f;
+  --color-gold-soft: rgb(230 200 143 / 0.25);
+  --color-steel: #b9d0cf;
+  --color-orient: rgb(255 255 255 / 0.08);
+  --shadow-soft: 0 18px 40px -26px rgb(0 0 0 / 0.45);
+  --shadow-lift: 0 26px 50px -30px rgb(0 0 0 / 0.6);
+  position: relative;
+  isolation: isolate;
+  clip-path: inset(0);
+  color: var(--color-ink);
+}
+.uw-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #1b6a75 0%, #11505b 18%, #0b3a44 45%, #082b34 72%, #061f27 100%);
+}
+.uw-bg > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.uw-glow {
+  background:
+    radial-gradient(ellipse 30% 22% at 70% -4%, rgb(255 214 160 / 0.55), rgb(255 180 110 / 0.18) 45%, transparent 75%),
+    radial-gradient(ellipse 70% 35% at 50% 0%, rgb(150 230 230 / 0.25), transparent 70%);
+}
+.uw-rays {
+  background: repeating-conic-gradient(from 160deg at 70% -12%, rgb(255 244 220 / 0.07) 0deg 1.4deg, transparent 1.4deg 4.5deg);
+  mask-image: radial-gradient(ellipse 75% 90% at 70% 0%, #000 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 90% at 70% 0%, #000 10%, transparent 75%);
+  animation: uw-sway 14s ease-in-out infinite alternate;
+  transform-origin: 70% 0%;
+}
+.uw-caustics {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.009' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3 0 0 0 -1.2'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0.85 0 0 0 0 0.5 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  background-size: 720px 720px;
+  opacity: 0.1;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(180deg, #000, transparent 55%);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 55%);
+  animation: uw-tide 40s linear infinite;
+}
+.uw-floor {
+  background:
+    radial-gradient(ellipse 45% 22% at 80% 104%, rgb(2 14 18 / 0.85), transparent 70%),
+    radial-gradient(ellipse 60% 25% at 25% 106%, rgb(3 18 22 / 0.8), transparent 70%);
+}
+@keyframes uw-sway {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(1.5deg); }
+}
+@keyframes uw-tide {
+  to { background-position: 720px 360px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uw-rays,
+  .uw-caustics { animation: none; }
+}
+/* Dark buttons and strips stay dark (as glassy sea), light ones get dark text. */
+.uw .bg-ink { background-color: rgb(5 28 35 / 0.72) !important; }
+.uw .bg-white { background-color: rgb(255 255 255 / 0.08) !important; }
+.uw .bg-gold,
+.uw .bg-accent,
+.uw .group:hover .group-hover\:bg-gold,
+.uw .group:hover .group-hover\:bg-white { color: #082b34 !important; }
+.uw .hover\:bg-\[\#e9dcc0\]:hover { color: #082b34; }
+.uw .nacre { background-color: #f5efe6; }
+
+/* Category tiles as open shells (CategoryTiles in components/home-store.tsx). */
+.shell-tile__shell {
+  filter: drop-shadow(0 18px 22px rgb(0 0 0 / 0.35));
+  transition: transform var(--duration-hover) var(--ease-silk), filter var(--duration-hover) var(--ease-silk);
+}
+.shell-tile:hover .shell-tile__shell,
+.shell-tile:focus-visible .shell-tile__shell {
+  transform: translateY(-6px) rotate(-1.5deg);
+  filter: drop-shadow(0 24px 26px rgb(0 0 0 / 0.4)) drop-shadow(0 0 18px rgb(255 240 220 / 0.35));
+}
+.shell-tile__img {
+  mix-blend-mode: multiply;
+  transform-origin: 100px 96px;
+  transition: transform var(--duration-hover) var(--ease-silk);
+}
+.shell-tile:hover .shell-tile__img { transform: scale(1.06); }

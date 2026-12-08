@@ -50,9 +50,9 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
 
   // Studio light, as for jewellery: a large soft key above left, a strip on the right, a faint warm fill.
   scene.environment = gradientEnvironment(renderer, {
-    top: '#55678c',
-    mid: '#0b1026',
-    bottom: '#05060c',
+    top: '#5a979c',
+    mid: '#0b3a44',
+    bottom: '#04161b',
     glow: '#fff3e0',
     glowDir: new THREE.Vector3(-0.5, 0.75, 0.45),
     glowSize: 0.93,
@@ -75,11 +75,11 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
       ${NOISE}
       void main(){
         vec2 p = vUv - 0.5; p.x *= uAspect;
-        vec3 water = mix(vec3(0.004, 0.009, 0.03), vec3(0.016, 0.045, 0.09), smoothstep(-0.1, 0.6, vUv.y));
+        vec3 water = mix(vec3(0.016, 0.09, 0.11), vec3(0.06, 0.25, 0.28), smoothstep(-0.1, 0.9, vUv.y));
         float sx = p.x + (1.0 - vUv.y) * 0.25;
         float shafts = smoothstep(0.55, 0.95, vnoise(vec2(sx * 5.0 + uTime * 0.05, uTime * 0.03))) * smoothstep(0.1, 1.0, vUv.y);
-        water += vec3(0.05, 0.09, 0.12) * shafts * 0.6;
-        vec3 studio = mix(vec3(0.006, 0.008, 0.025), vec3(0.035, 0.045, 0.09), smoothstep(0.9, 0.0, length(p * vec2(0.8, 1.1) - vec2(0.0, 0.05))));
+        water += vec3(0.16, 0.22, 0.2) * shafts * 0.6;
+        vec3 studio = mix(vec3(0.014, 0.075, 0.09), vec3(0.07, 0.27, 0.3), smoothstep(0.9, 0.0, length(p * vec2(0.8, 1.1) - vec2(0.0, 0.05))));
         vec3 c = mix(water, studio, uStudio);
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -91,7 +91,7 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
 
   const keyL = new THREE.SpotLight('#fff4e4', 30, 12, 0.4, 0.9, 2);
   keyL.position.set(-2.2, 3.2, 3);
-  const rim = new THREE.DirectionalLight('#9fc2ff', 1.4);
+  const rim = new THREE.DirectionalLight('#a8e8e6', 1.4);
   rim.position.set(2.5, 1.5, -3);
   const warm = new THREE.DirectionalLight('#ffd9a8', 0.6);
   warm.position.set(-3, -1, -2);
@@ -132,14 +132,18 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     envMapIntensity: 1.5,
   });
 
-  // Cap and bail.
-  const capProfile: THREE.Vector2[] = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = (i / 16) * 0.42; // polar angle covered by the cap
-    capProfile.push(new THREE.Vector2(Math.sin(a) * (R + 0.012), Math.cos(a) * (R + 0.012)));
+  // Cap and bail: a dome that sits on the pearl's crown, with a short neck that rises into the bail loop.
+  const capProfile: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, R + 0.105),
+    new THREE.Vector2(0.021, R + 0.105),
+    new THREE.Vector2(0.021, R + 0.06),
+  ];
+  for (let i = 0; i <= 18; i++) {
+    const a = 0.07 + (i / 18) * (0.42 - 0.07); // polar angle covered by the cap
+    const rr = R + 0.016 - 0.006 * (i / 18); // thins towards its edge
+    capProfile.push(new THREE.Vector2(Math.sin(a) * rr, Math.cos(a) * rr));
   }
-  capProfile.reverse();
-  capProfile.unshift(new THREE.Vector2(0.035, R + 0.06), new THREE.Vector2(0.0, R + 0.07));
+  capProfile.push(new THREE.Vector2(Math.sin(0.42) * (R + 0.002), Math.cos(0.42) * (R + 0.002)));
   const cap = new THREE.Mesh(new THREE.LatheGeometry(capProfile, 48), gold);
   cap.material = gold;
   const capSide = new THREE.MeshPhysicalMaterial().copy(gold);
@@ -157,8 +161,8 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     const phi = Math.PI / 4 + (k * Math.PI) / 2;
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 12; i++) {
-      const th = 0.36 + (i / 12) * 0.5;
-      const rr = R + 0.012;
+      const th = 0.38 + (i / 12) * 0.3;
+      const rr = R + 0.01;
       pts.push(
         new THREE.Vector3(
           Math.sin(th) * Math.cos(phi) * rr,
@@ -167,8 +171,12 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
         ),
       );
     }
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 10, false);
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.017, 10, false);
     const m = new THREE.Mesh(geo, gold);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 10), gold);
+    tip.position.copy(pts[pts.length - 1]);
+    tip.name = 'tip';
+    m.add(tip);
     prongs.push(m);
     jewel.add(m);
   }
@@ -221,7 +229,7 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
         float shown = smoothstep(vU, vU + 0.08, uReveal);
         float glint = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(vU * 26.0 - uTime * 1.6), 6.0);
         float ends = smoothstep(0.0, 0.06, vU) * smoothstep(1.0, 0.9, vU);
-        gl_FragColor = vec4(vec3(1.0, 0.9, 0.74) * glint, shown * ends * uFade * 0.42);
+        gl_FragColor = vec4(vec3(1.0, 0.92, 0.78) * glint * 1.6, shown * ends * uFade * 0.75);
       }`,
   });
   const ribbons: THREE.Mesh[] = [];
@@ -247,8 +255,8 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     const tgt: THREE.Vector3[] = [];
     for (let k = 0; k <= 60; k++) tgt.push(st.getPointAt(Math.min(1, (k / 60) * 0.92)).add(off));
     const segs = 220;
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, 0.0045, 6, false);
-    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tgt), segs, 0.0045, 6, false);
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, 0.006, 6, false);
+    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tgt), segs, 0.006, 6, false);
     geo.setAttribute('aTarget', tg.getAttribute('position'));
     const m = new THREE.Mesh(geo, ribbonMat);
     m.frustumCulled = false;
@@ -334,10 +342,10 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     pearlMat.normalScale.setScalar(0.012 + 0.02 * sstep(0.2, 0.32, p) * (1 - sstep(0.44, 0.56, p)));
 
     ribbonMat.uniforms.uReveal.value = sstep(0.38, 0.54, p) * 1.1;
-    ribbonMat.uniforms.uMorph.value = sstep(0.56, 0.72, p);
-    ribbonMat.uniforms.uFade.value = 1 - sstep(0.74, 0.84, p);
+    ribbonMat.uniforms.uMorph.value = sstep(0.54, 0.66, p);
+    ribbonMat.uniforms.uFade.value = 1 - sstep(0.68, 0.78, p);
     ribbonMat.uniforms.uTime.value = time;
-    ribbons.forEach((r) => (r.visible = p > 0.36 && p < 0.86));
+    ribbons.forEach((r) => (r.visible = p > 0.36 && p < 0.78));
 
     // Gold forms: the cap and bail, the prongs, then the chain link by link.
     const capT = easeInOut(sstep(0.6, 0.7, p));
@@ -348,6 +356,8 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
       const total = m.geometry.index?.count ?? 0;
       m.geometry.setDrawRange(0, Math.floor((total * prongT) / 6) * 6);
       m.visible = prongT > 0;
+      const tip = m.getObjectByName('tip');
+      if (tip) tip.visible = prongT > 0.98;
     });
     const chainT = sstep(0.68, 0.86, p) * links.length;
     const shownLinks = Math.min(links.length, Math.ceil(chainT));

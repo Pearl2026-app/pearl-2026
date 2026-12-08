@@ -5,8 +5,8 @@ import { formatINR } from '@sahyadri/shared';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
 import { NacreHero } from '@/components/nacre-hero';
+import { Underwater } from '@/components/underwater';
 import { IconFor } from '@/components/icons';
-import { Turntable } from '@/components/turntable';
 import { Container } from '@/components/ui';
 import { JsonLd, meta, SITE_URL } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
@@ -153,6 +153,8 @@ export default async function HomePage() {
           depth="/nacre/photos/depth.webp"
         /> : <OceanExperience piece={piece} />}
 
+      {/* Everything below the hero is under water. */}
+      <Underwater>
       {/* Why buy here, in four lines. */}
       <div className="border-b border-line bg-surface">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-y-5 px-4 py-6 lg:grid-cols-4 lg:px-8">
@@ -172,32 +174,6 @@ export default async function HomePage() {
         </Container>
       )}
 
-      {/* The ring, turning: a full 360° of the client's own film as the visitor scrolls. */}
-      <div className="pt-14 lg:pt-20">
-        <Turntable
-          frames="/turntable/sp-jrp-01"
-          count={120}
-          href={crownHref}
-          cta="See the Filigree Crown ring"
-          captions={[
-            {
-              eyebrow: 'The design',
-              title: 'A crown for one pearl.',
-              text: 'An open filigree crown holds a single cultured pearl, so the light reaches it from every side.',
-            },
-            {
-              eyebrow: 'The finish',
-              title: 'Three golds.',
-              text: 'Every design in the Signature Collection comes in yellow, rose or white gold.',
-            },
-            {
-              eyebrow: 'Made for you',
-              title: 'To your ring size.',
-              text: 'Each piece is made to order. Tell us your size and finish, and we will share the price.',
-            },
-          ]}
-        />
-      </div>
 
       {loved.length > 0 && (
         <Container className="pt-14 lg:pt-20">
@@ -308,7 +284,7 @@ export default async function HomePage() {
         <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
           <Link
             href={cta?.data.linkUrl ?? '/customized-jewellery'}
-            className="group flex flex-col justify-center rounded-md bg-[linear-gradient(135deg,#070e4d,#47628a)] px-8 py-12 text-white lg:px-12"
+            className="group flex flex-col justify-center rounded-md border border-white/15 bg-[linear-gradient(135deg,#0e4a55,#1d7480)] px-8 py-12 text-white lg:px-12"
           >
             <p className="lux-track text-[12px] text-gold">Made for you</p>
             <h2 className="mt-2 font-serif text-[28px] leading-tight lg:text-[34px]">
@@ -361,6 +337,7 @@ export default async function HomePage() {
         </Container>
       )}
       <div className="pt-16 lg:pt-24" />
+      </Underwater>
       <JsonLd
         data={{
           '@context': 'https://schema.org',

@@ -167,35 +167,87 @@ export function StoreHero({ slides }: { slides: StoreSlide[] }) {
 }
 
 /** Tall picture tiles with the label on a bar at the bottom. */
+// The outline of an open scallop shell in a 200×200 box: a fan with a scalloped rim, ribs running down to the hinge,
+// and the two small "ears" at the hinge. Built once; every category tile shares it.
+const SHELL = (() => {
+  const cx = 100;
+  const cy = 118;
+  const rx = 94;
+  const ry = 108;
+  const n = 11;
+  const a0 = Math.PI * 1.13; // left end of the rim
+  const a1 = Math.PI * 1.87; // right end of the rim
+  const at = (a: number, k = 1) => [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k] as const;
+  const f = (v: number) => v.toFixed(1);
+  const [lx, ly] = at(a0);
+  let d = `M100 190 L84 192 Q78 184 80 176 Q34 152 ${f(lx)} ${f(ly)}`;
+  const ribs: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    const b = a0 + ((a1 - a0) * (i + 1)) / n;
+    const [qx, qy] = at((a + b) / 2, 1.075);
+    const [bx, by] = at(b);
+    d += ` Q${f(qx)} ${f(qy)} ${f(bx)} ${f(by)}`;
+    const [rx2, ry2] = at((a + b) / 2, 1.02);
+    ribs.push(`M100 180 L${f(rx2)} ${f(ry2)}`);
+  }
+  d += ' Q166 152 120 176 Q122 184 116 192 Z';
+  return { d, ribs: ribs.join(' ') };
+})();
+
 export function CategoryTiles({ tiles }: { tiles: Array<{ label: string; href: string; image: string | null }> }) {
   return (
     <ul
-      className={`no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:gap-6 lg:overflow-visible lg:px-0 ${tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:gap-8 lg:overflow-visible lg:px-0 ${tiles.length === 3 ? 'lg:grid-cols-3' : tiles.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
     >
-      {tiles.map((t, k) => (
-        <li key={t.label} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${k * 90}ms` }} className="w-[62%] shrink-0 snap-start sm:w-[40%] lg:w-auto">
-          <Link href={t.href} className="group block overflow-hidden rounded-md border border-line/60">
-            <span className="nacre block aspect-[4/5] overflow-hidden">
-              {t.image && (
-                <span data-depth="0.06" className="block h-full w-full mix-blend-multiply">
-                <img
-                  src={t.image}
-                  alt=""
-                  loading="lazy"
-                  width={500}
-                  height={625}
-                  className="h-full w-full object-contain p-6 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
-                />
-                </span>
-              )}
-            </span>
-            <span className="flex items-center justify-between bg-ink px-4 py-3.5 text-white">
-              <span className="lux-track text-[13px]">{t.label}</span>
-              <span aria-hidden className="text-gold transition-transform group-hover:translate-x-1">→</span>
-            </span>
-          </Link>
-        </li>
-      ))}
+      {tiles.map((t, k) => {
+        const id = `shell-${k}`;
+        return (
+          <li key={t.label} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${k * 90}ms` }} className="w-[58%] shrink-0 snap-start sm:w-[36%] lg:w-auto">
+            <Link href={t.href} className="shell-tile group block text-center">
+              <svg viewBox="0 0 200 200" className="shell-tile__shell block w-full" role="img" aria-label={t.label}>
+                <defs>
+                  <clipPath id={`${id}-clip`}>
+                    <path d={SHELL.d} />
+                  </clipPath>
+                  <radialGradient id={`${id}-nacre`} cx="50%" cy="58%" r="62%">
+                    <stop offset="0" stopColor="#fdfaf4" />
+                    <stop offset="0.55" stopColor="#f1e4d6" />
+                    <stop offset="0.85" stopColor="#e3c9bd" />
+                    <stop offset="1" stopColor="#d2aea3" />
+                  </radialGradient>
+                  <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#bfe6ef" stopOpacity="0.35" />
+                    <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
+                    <stop offset="0.8" stopColor="#f6c6d8" stopOpacity="0.3" />
+                  </linearGradient>
+                </defs>
+                <g clipPath={`url(#${id}-clip)`}>
+                  <rect width="200" height="200" fill={`url(#${id}-nacre)`} />
+                  <path d={SHELL.ribs} stroke="#b98f80" strokeOpacity="0.22" strokeWidth="2.2" fill="none" />
+                  {t.image && (
+                    <image
+                      href={t.image}
+                      x="24"
+                      y="22"
+                      width="152"
+                      height="152"
+                      preserveAspectRatio="xMidYMid meet"
+                      className="shell-tile__img"
+                    />
+                  )}
+                  <rect width="200" height="200" fill={`url(#${id}-sheen)`} />
+                </g>
+                <path d={SHELL.d} fill="none" stroke="#f6e6da" strokeOpacity="0.9" strokeWidth="2" />
+              </svg>
+              <span className="mt-3 inline-flex items-center gap-2 text-ink">
+                <span className="lux-track text-[13px]">{t.label}</span>
+                <span aria-hidden className="text-gold transition-transform group-hover:translate-x-1">→</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

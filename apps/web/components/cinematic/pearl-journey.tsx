@@ -45,7 +45,7 @@ export function PearlJourney({ href }: { href: string }) {
 
   if (mode === 'static') {
     return (
-      <section aria-label="Nature's art" className="relative overflow-hidden bg-[#04060f] text-[#f7f3e9]">
+      <section aria-label="Nature's art" className="relative overflow-hidden bg-[#082b34] text-[#f7f3e9]">
         <img
           src="/cinematic/pearl-necklace.webp"
           alt="A pearl pendant on a gold chain"
@@ -58,7 +58,7 @@ export function PearlJourney({ href }: { href: string }) {
   }
 
   return (
-    <section ref={root} aria-label="Nature's art" className="relative h-[440svh] bg-[#04060f] lg:h-[520svh]">
+    <section ref={root} aria-label="Nature's art" className="relative h-[440svh] bg-[#082b34] lg:h-[520svh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <canvas
           ref={canvas}
