@@ -24,12 +24,16 @@ export function NacreHero({
   href,
   surface,
   depth,
+  film,
 }: {
   href: string;
   /** Optional photos: the sea seen from above (16:9, plus 9:16 for phones), and the open water below. Without them
    *  both are drawn in CSS. With a surface photo the ring is placed on its centre object (a shell), as set in SHELL. */
   surface?: { wide: string; tall?: string };
   depth?: string;
+  /** Optional opening film as numbered stills (000.webp…), scrubbed by the scroll in the first chapter in place of the
+   *  surface. w/h is the stills' size; on wide screens the film sits in the middle over a soft blurred fill. */
+  film?: { dir: string; count: number; w: number; h: number };
 }) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -38,13 +42,18 @@ export function NacreHero({
   const motesRef = useRef<HTMLCanvasElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLCanvasElement>(null);
+  const filmRef = useRef<HTMLCanvasElement>(null);
   const num = useRef<HTMLSpanElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [finish, setFinish] = useState(0);
-  const onShell = Boolean(surface);
+  const onShell = Boolean(surface) && !film;
+  const filmDir = film?.dir ?? '';
+  const filmCount = film?.count ?? 0;
+  const filmW = film?.w ?? 1;
+  const filmH = film?.h ?? 1;
 
   const goTo = (i: number) => {
     const el = section.current;
@@ -69,6 +78,65 @@ export function NacreHero({
       w: c.dataset.win!.split(',').map(Number),
     }));
     const imgs: HTMLImageElement[] = [];
+    const fc = filmRef.current;
+    const fctx = fc?.getContext('2d') ?? null;
+    const filmImgs: HTMLImageElement[] = [];
+    const tiny = document.createElement('canvas');
+    tiny.width = 24;
+    tiny.height = 40;
+    const tctx = tiny.getContext('2d');
+    const sharp = document.createElement('canvas');
+    const sctx = sharp.getContext('2d');
+    let filmCurrent = -1;
+    const fsrc = (i: number) => `${filmDir}/${String(i).padStart(3, '0')}.webp`;
+    const drawFilm = (i: number) => {
+      if (!fc || !fctx || !filmCount || i === filmCurrent) return;
+      let img: HTMLImageElement | null = null;
+      for (let d = 0; d <= i && !img; d++) {
+        const c = filmImgs[i - d];
+        if (c?.complete && c.naturalWidth) img = c;
+      }
+      if (!img) return;
+      // Remember the frame only once its own still is in, so it is drawn again when it arrives.
+      filmCurrent = img === filmImgs[i] ? i : -1;
+      const cw = fc.width;
+      const ch = fc.height;
+      // Soft fill: the frame squeezed into a tiny canvas and stretched back, which blurs it for free.
+      if (tctx) {
+        // Left and right halves come from the water at the frame's own edges, not the shell in the middle.
+        const sw = img.naturalWidth * 0.1;
+        const sh = img.naturalHeight;
+        tctx.drawImage(img, 0, 0, sw, sh, 0, 0, tiny.width / 2, tiny.height);
+        tctx.drawImage(img, img.naturalWidth - sw, 0, sw, sh, tiny.width / 2, 0, tiny.width / 2, tiny.height);
+        fctx.imageSmoothingQuality = 'high';
+        fctx.drawImage(tiny, 0, 0, cw, ch);
+      }
+      // The frame itself: cover on phones; on wide screens full height in the middle, its sides feathered into the fill.
+      const k = wide ? ch / filmH : Math.max(cw / filmW, ch / filmH);
+      const dw = Math.round(filmW * k);
+      const dh = Math.round(filmH * k);
+      if (!wide) {
+        fctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        return;
+      }
+      if (sharp.width !== dw || sharp.height !== dh) {
+        sharp.width = dw;
+        sharp.height = dh;
+      }
+      if (!sctx) return;
+      sctx.globalCompositeOperation = 'source-over';
+      sctx.clearRect(0, 0, dw, dh);
+      sctx.drawImage(img, 0, 0, dw, dh);
+      const g = sctx.createLinearGradient(0, 0, dw, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.14, 'rgba(0,0,0,1)');
+      g.addColorStop(0.86, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.globalCompositeOperation = 'destination-in';
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, dw, dh);
+      fctx.drawImage(sharp, (cw - dw) / 2, (ch - dh) / 2);
+    };
     const motes = Array.from({ length: 70 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -99,6 +167,11 @@ export function NacreHero({
       cv.height = Math.round(((base * 880) / 720) * dpr);
       mc.width = W;
       mc.height = H;
+      if (fc) {
+        fc.width = Math.round(W * Math.min(dpr, 1.5));
+        fc.height = Math.round(H * Math.min(dpr, 1.5));
+        filmCurrent = -1;
+      }
       current = -1;
     };
 
@@ -144,11 +217,17 @@ export function NacreHero({
         sf.style.opacity = String(1 - span(p, 0.17, 0.3));
         sf.style.filter = `blur(${lerp(0, 6, span(p, 0.16, 0.3))}px)`;
       }
+      if (fc && filmCount) {
+        drawFilm(Math.round(clamp(p / 0.26) * (filmCount - 1)));
+        fc.style.opacity = String(1 - span(p, 0.25, 0.33));
+        fc.style.transform = `scale(${lerp(1, 1.12, span(p, 0.22, 0.33))})`;
+        fc.style.filter = `blur(${lerp(0, 8, span(p, 0.25, 0.33))}px)`;
+      }
       if (dp) {
-        dp.style.opacity = String(span(p, 0.17, 0.32));
+        dp.style.opacity = String(filmCount ? span(p, 0.25, 0.33) : span(p, 0.17, 0.32));
         dp.style.transform = `scale(${lerp(1.35, 1, span(p, 0.17, 0.5))}) translateY(${lerp(0, -4, span(p, 0.5, 1))}%)`;
       }
-      mc.style.opacity = String(span(p, 0.22, 0.36));
+      mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
       // Ring: on the surface → rises into open water → drifts with the chapters → into the bubble.
       const side = wide
@@ -159,7 +238,7 @@ export function NacreHero({
         : 0;
       // Starting point: the shell in the surface photo (object-fit: cover), or the middle of the drawn sea.
       let sx = W / 2;
-      let sy = H * 0.54;
+      let sy = filmCount ? H * (wide ? 0.5 : 0.42) : H * 0.54;
       if (onShell) {
         const art = wide ? SHELL.wide : SHELL.tall;
         const k = Math.max(W / art.w, H / art.h);
@@ -175,6 +254,8 @@ export function NacreHero({
         scale *= lerp(1, 0.82, span(p, 0.84, 0.92));
       }
       const bob = still ? 0 : Math.sin(t / 1400) * 6 * span(p, 0.2, 0.3);
+      if (filmCount) scale = Math.max(scale, lerp(1, 0.78, span(p, 0.26, 0.36)));
+      cv.style.opacity = filmCount ? String(span(p, 0.26, 0.33)) : '1';
       cv.style.transform = `translate3d(${x - cv.offsetWidth / 2}px, ${y - cv.offsetHeight / 2 + bob}px, 0) scale(${scale})`;
       draw(Math.round(((p * 2) % 1) * (FRAMES - 1)));
 
@@ -222,9 +303,19 @@ export function NacreHero({
     io.observe(el);
 
     measure();
+    if (filmCount && !still) {
+      for (let i = 0; i < filmCount; i++) {
+        const im = new Image();
+        im.decoding = 'async';
+        im.src = fsrc(i);
+        if (i === 0) im.onload = kick;
+        filmImgs[i] = im;
+      }
+    }
     const first = new Image();
-    first.src = src(0);
-    imgs[0] = first;
+    first.src = filmCount ? fsrc(0) : src(0);
+    imgs[0] = new Image();
+    imgs[0].src = src(0);
     first.onload = () => {
       setReady(true);
       kick();
@@ -251,7 +342,7 @@ export function NacreHero({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', kick);
     };
-  }, [onShell]);
+  }, [onShell, filmDir, filmCount, filmW, filmH]);
 
   return (
     <section ref={section} className={s.hero} aria-labelledby="hero-title">
@@ -263,7 +354,9 @@ export function NacreHero({
 
         <div className={s.world} aria-hidden="true">
           <div ref={surfaceRef} className={s.layer}>
-            {surface ? (
+            {film ? (
+              <div className={s.sea} />
+            ) : surface ? (
               <picture>
                 {surface.tall && <source media="(max-aspect-ratio: 9/10)" srcSet={surface.tall} />}
                 <img src={surface.wide} alt="" fetchPriority="high" decoding="async" />
@@ -287,6 +380,7 @@ export function NacreHero({
               </div>
             )}
           </div>
+          {film && <canvas ref={filmRef} className={s.film} />}
           <canvas ref={motesRef} className={s.motes} />
           <div className={s.shade} />
           <div ref={bubble} className={s.bubble} />
@@ -294,7 +388,7 @@ export function NacreHero({
         <canvas ref={ring} className={s.ring} role="img" aria-label="Pearl ring in yellow gold" />
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
-        <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win="0,0,0.10,0.17">
+        <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win={film ? '0,0,0.03,0.08' : '0,0,0.10,0.17'}>
           <p className={s.eyebrow}>Born of the sea</p>
           <h1 id="hero-title" className={s.title}>
             An ocean,

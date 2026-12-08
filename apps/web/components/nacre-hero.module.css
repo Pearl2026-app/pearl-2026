@@ -180,6 +180,13 @@
     radial-gradient(ellipse 60% 60% at 30% 70%, rgb(4 20 25 / 0.8), transparent 70%);
   filter: blur(6px);
 }
+.film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform, opacity;
+}
 .motes {
   position: absolute;
   inset: 0;
