@@ -144,7 +144,11 @@ export default async function HomePage() {
       <LocationGate />
       {/* NACRE-style hero: the signature ring turning in the sea as you scroll. Set USE_NACRE_HERO to false at the top
           of this file to bring back the ocean film. */}
-      {USE_NACRE_HERO ? <NacreHero href={crownHref} /> : <OceanExperience piece={piece} />}
+      {USE_NACRE_HERO ? <NacreHero
+          href={crownHref}
+          surface={{ wide: '/nacre/photos/surface-wide.jpg', tall: '/nacre/photos/surface-tall.webp' }}
+          depth="/nacre/photos/depth.webp"
+        /> : <OceanExperience piece={piece} />}
 
       {/* Why buy here, in four lines. */}
       <div className="border-b border-line bg-surface">

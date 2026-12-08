@@ -17,6 +17,8 @@ const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const LABELS = ['Scroll to discover', 'The piece', 'The craft', 'Beneath the surface', 'Yours to wear'];
 const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
 const FINISHES = ['Yellow', 'Rose', 'White'];
+// Where the shell sits in the surface photos (fractions of the image).
+const SHELL = { wide: { w: 1920, h: 1080, cx: 0.5, cy: 0.546 }, tall: { w: 1080, h: 1920, cx: 0.5, cy: 0.495 } };
 
 export function NacreHero({
   href,
@@ -24,8 +26,9 @@ export function NacreHero({
   depth,
 }: {
   href: string;
-  /** Optional photos: the sea seen from above, and the open water below. Without them both are drawn in CSS. */
-  surface?: string;
+  /** Optional photos: the sea seen from above (16:9, plus 9:16 for phones), and the open water below. Without them
+   *  both are drawn in CSS. With a surface photo the ring is placed on its centre object (a shell), as set in SHELL. */
+  surface?: { wide: string; tall?: string };
   depth?: string;
 }) {
   const section = useRef<HTMLElement>(null);
@@ -41,6 +44,7 @@ export function NacreHero({
   const dots = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [finish, setFinish] = useState(0);
+  const onShell = Boolean(surface);
 
   const goTo = (i: number) => {
     const el = section.current;
@@ -153,10 +157,19 @@ export function NacreHero({
           lerp(0, 0.16, span(p, 0.64, 0.72)) -
           lerp(0, 0.14, span(p, 0.84, 0.92))
         : 0;
-      const x = W / 2 + side * W;
-      let y = lerp(H * 0.54, H * (wide ? 0.5 : 0.4), span(p, 0.1, 0.32));
+      // Starting point: the shell in the surface photo (object-fit: cover), or the middle of the drawn sea.
+      let sx = W / 2;
+      let sy = H * 0.54;
+      if (onShell) {
+        const art = wide ? SHELL.wide : SHELL.tall;
+        const k = Math.max(W / art.w, H / art.h);
+        sx = W / 2 + (art.cx - 0.5) * art.w * k;
+        sy = H / 2 + (art.cy - 0.5) * art.h * k;
+      }
+      const x = lerp(sx, W / 2, span(p, 0.1, 0.32)) + side * W;
+      let y = lerp(sy, H * (wide ? 0.5 : 0.4), span(p, 0.1, 0.32));
       let scale =
-        lerp(0.55, 0.78, span(p, 0.1, 0.32)) * lerp(1, 1.08, span(p, 0.66, 0.8)) * lerp(1, 0.9, span(p, 0.84, 0.92));
+        lerp(onShell ? 0.5 : 0.55, 0.78, span(p, 0.1, 0.32)) * lerp(1, 1.08, span(p, 0.66, 0.8)) * lerp(1, 0.9, span(p, 0.84, 0.92));
       if (!wide) {
         y = lerp(y, H * 0.27, span(p, 0.84, 0.92));
         scale *= lerp(1, 0.82, span(p, 0.84, 0.92));
@@ -238,7 +251,7 @@ export function NacreHero({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', kick);
     };
-  }, []);
+  }, [onShell]);
 
   return (
     <section ref={section} className={s.hero} aria-labelledby="hero-title">
@@ -251,7 +264,10 @@ export function NacreHero({
         <div className={s.world} aria-hidden="true">
           <div ref={surfaceRef} className={s.layer}>
             {surface ? (
-              <img src={surface} alt="" fetchPriority="high" decoding="async" />
+              <picture>
+                {surface.tall && <source media="(max-aspect-ratio: 9/10)" srcSet={surface.tall} />}
+                <img src={surface.wide} alt="" fetchPriority="high" decoding="async" />
+              </picture>
             ) : (
               <div className={s.sea}>
                 <i className={s.caustics} />
