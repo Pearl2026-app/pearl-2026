@@ -128,7 +128,10 @@ export default async function HomePage() {
       {USE_NACRE_HERO ? (
         <NacreHero
           href={crownHref}
-          film={{ dir: '/nacre/film', count: 120, w: 720, h: 1130 }}
+          film={{
+            tall: { dir: '/nacre/film', count: 120, w: 720, h: 1130 },
+            wide: { dir: '/nacre/film-wide', count: 120, w: 1074, h: 604 },
+          }}
           depth="/nacre/photos/depth.webp"
         />
       ) : (

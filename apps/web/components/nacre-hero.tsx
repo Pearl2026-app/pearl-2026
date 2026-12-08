@@ -14,6 +14,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)));
 
+type FilmSrc = { dir: string; count: number; w: number; h: number };
+const FILM_END = 0.3;
+
 const LABELS = ['Scroll to discover', 'The piece', 'The craft', 'Beneath the surface', 'Yours to wear'];
 const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
 const FINISHES = ['Yellow', 'Rose', 'White'];
@@ -32,8 +35,10 @@ export function NacreHero({
   surface?: { wide: string; tall?: string };
   depth?: string;
   /** Optional opening film as numbered stills (000.webp…), scrubbed by the scroll in the first chapter in place of the
-   *  surface. w/h is the stills' size; on wide screens the film sits in the middle over a soft blurred fill. */
-  film?: { dir: string; count: number; w: number; h: number };
+   *  surface: `tall` for phones and `wide` for wider screens (w/h is the stills' size). A portrait film on a wide screen
+   *  sits in the middle over a soft fill. While the film plays the site header is hidden and the hero covers the top
+   *  of the page; the header comes back when the film is done. */
+  film?: { tall: FilmSrc; wide?: FilmSrc };
 }) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -50,10 +55,7 @@ export function NacreHero({
   const [ready, setReady] = useState(false);
   const [finish, setFinish] = useState(0);
   const onShell = Boolean(surface) && !film;
-  const filmDir = film?.dir ?? '';
-  const filmCount = film?.count ?? 0;
-  const filmW = film?.w ?? 1;
-  const filmH = film?.h ?? 1;
+  const filmKey = film ? JSON.stringify(film) : '';
 
   const goTo = (i: number) => {
     const el = section.current;
@@ -73,6 +75,13 @@ export function NacreHero({
     const mctx = mc?.getContext('2d');
     if (!el || !st || !cv || !mc || !ctx || !mctx) return;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const films: { tall: FilmSrc; wide?: FilmSrc } | null = filmKey ? JSON.parse(filmKey) : null;
+    const pick = films ? (films.wide && window.innerWidth / window.innerHeight >= 0.9 ? films.wide : films.tall) : null;
+    const filmDir = pick?.dir ?? '';
+    const filmCount = pick?.count ?? 0;
+    const filmW = pick?.w ?? 1;
+    const filmH = pick?.h ?? 1;
+    let filmOn: boolean | null = null;
     const copies = Array.from(st.querySelectorAll<HTMLElement>('[data-win]')).map((c) => ({
       el: c,
       w: c.dataset.win!.split(',').map(Number),
@@ -111,11 +120,13 @@ export function NacreHero({
         fctx.imageSmoothingQuality = 'high';
         fctx.drawImage(tiny, 0, 0, cw, ch);
       }
-      // The frame itself: cover on phones; on wide screens full height in the middle, its sides feathered into the fill.
-      const k = wide ? ch / filmH : Math.max(cw / filmW, ch / filmH);
+      // The frame itself: cover, unless a portrait film is on a wide screen: then full height in the middle, its sides
+      // feathered into the fill.
+      const centred = wide && filmW < filmH;
+      const k = centred ? ch / filmH : Math.max(cw / filmW, ch / filmH);
       const dw = Math.round(filmW * k);
       const dh = Math.round(filmH * k);
-      if (!wide) {
+      if (!centred) {
         fctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
         return;
       }
@@ -152,9 +163,17 @@ export function NacreHero({
     let visible = true;
 
     const measure = () => {
-      const head = document.querySelector('header');
-      const pos = head ? getComputedStyle(head).position : '';
-      top = head && (pos === 'sticky' || pos === 'fixed') ? head.offsetHeight : 0;
+      if (filmCount) {
+        // The hero starts at the very top of the page and runs under the header, which is hidden during the film.
+        top = 0;
+        el.style.marginTop = '0px';
+        const off = el.getBoundingClientRect().top + window.scrollY;
+        el.style.marginTop = `${-off}px`;
+      } else {
+        const head = document.querySelector('header');
+        const pos = head ? getComputedStyle(head).position : '';
+        top = head && (pos === 'sticky' || pos === 'fixed') ? head.offsetHeight : 0;
+      }
       el.style.setProperty('--nh-top', `${top}px`);
       W = st.clientWidth;
       H = st.clientHeight;
@@ -216,6 +235,14 @@ export function NacreHero({
         sf.style.transform = `scale(${lerp(1, 1.9, span(p, 0.1, 0.3))})`;
         sf.style.opacity = String(1 - span(p, 0.17, 0.3));
         sf.style.filter = `blur(${lerp(0, 6, span(p, 0.16, 0.3))}px)`;
+      }
+      if (filmCount) {
+        const on = p < FILM_END;
+        if (on !== filmOn) {
+          filmOn = on;
+          document.body.dataset.nhFilm = on ? 'on' : 'off';
+          el.style.zIndex = on ? '50' : '1';
+        }
       }
       if (fc && filmCount) {
         drawFilm(Math.round(clamp(p / 0.26) * (filmCount - 1)));
@@ -341,8 +368,11 @@ export function NacreHero({
       io.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', kick);
+      delete document.body.dataset.nhFilm;
+      el.style.zIndex = '';
+      el.style.marginTop = '';
     };
-  }, [onShell, filmDir, filmCount, filmW, filmH]);
+  }, [onShell, filmKey]);
 
   return (
     <section ref={section} className={s.hero} aria-labelledby="hero-title">
