@@ -6,6 +6,18 @@ export interface ImageRef {
   height?: number | null;
 }
 
+/** One finish of a design (yellow, rose or white gold): its own product, with its own photo, price, stock and SKU. */
+export interface FinishOption {
+  id: string;
+  slug: string;
+  sku: string;
+  label: string | null;
+  image: ImageRef | null;
+  pricePaise: number | null;
+  priceOnRequest: boolean;
+  available: boolean;
+}
+
 export interface ProductCard {
   id: string;
   slug: string;
@@ -28,6 +40,8 @@ export interface ProductCard {
   collection: { name: string; slug: string } | null;
   category: { name: string; slug: string };
   images: ImageRef[];
+  /** The design's finishes, this product included; null when the design comes in one finish. */
+  finishes?: FinishOption[] | null;
 }
 
 export interface ProductDetail extends ProductCard {
@@ -53,6 +67,8 @@ export interface ProductDetail extends ProductCard {
   rating: { average: number | null; count: number };
   reviews: Array<{ id: string; rating: number; title: string | null; body: string | null; photoUrls: string[]; createdAt: string; name: string }>;
   related: ProductCard[];
+  /** This product's own finish, e.g. "Yellow Gold" */
+  finishLabel?: string | null;
   updatedAt: string;
 }
 

@@ -334,9 +334,16 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
 
     const form = sstep(0.58, 0.84, p);
     const studio = sstep(0.76, 0.92, p);
-    jewel.position.y = Math.sin(time * 0.6) * 0.035 * (1 - form);
+    // Under water: before the gold forms the pearl drifts; once it hangs from its chain it sways like a weight held in
+    // a slow current, pivoting about a point high up the chain (two slow, unrelated swells so it never repeats exactly).
+    const hang = sstep(0.72, 0.9, p);
+    const theta = hang * (Math.sin(time * 0.52) * 0.04 + Math.sin(time * 0.21 + 1.3) * 0.022);
+    const L = 2.2;
+    jewel.rotation.z = theta;
+    jewel.position.x = L * Math.sin(theta);
+    jewel.position.y = Math.sin(time * 0.6) * 0.035 * (1 - form) + L * (1 - Math.cos(theta)) + hang * Math.sin(time * 0.37) * 0.008;
     pearl.rotation.y = time * 0.06 + p * 2.5;
-    jewel.rotation.y = studio * Math.sin(time * 0.22) * 0.55 + (1 - studio) * Math.sin(time * 0.1) * 0.08;
+    jewel.rotation.y = studio * Math.sin(time * 0.22) * 0.45 + (1 - studio) * Math.sin(time * 0.1) * 0.08;
     // Light travelling across the surface.
     scene.environmentRotation.y = p * 5.5 + time * 0.03;
     pearlMat.normalScale.setScalar(0.012 + 0.02 * sstep(0.2, 0.32, p) * (1 - sstep(0.44, 0.56, p)));
@@ -376,11 +383,12 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     keyL.target.position.set(0, 0.4 * form, 0);
     renderer.toneMappingExposure = 1.0 + studio * 0.1;
     const sm = snow.material as THREE.ShaderMaterial;
-    sm.uniforms.uOpacity.value = 1 - sstep(0.7, 0.88, p);
+    // Marine snow thins out as the pendant forms but stays faintly in the water around it.
+    sm.uniforms.uOpacity.value = 1 - 0.65 * sstep(0.7, 0.88, p);
     sm.uniforms.uTime.value = time;
     sm.uniforms.uCam.value.copy(camera.position);
     sm.uniforms.uFocus.value = camera.position.distanceTo(look);
-    snow.visible = p < 0.9;
+    snow.visible = true;
 
     renderer.render(scene, camera);
     opts.onFrame?.(p);

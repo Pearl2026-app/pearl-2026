@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
+import { FARMING_STEPS } from '@/lib/farming-copy';
 import { meta } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
 
@@ -15,7 +16,21 @@ export default async function FarmsPage() {
   return (
     <Container>
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Our Farm' }]} />
-      <PageTitle eyebrow="Where our pearls grow" title="Our Farms" intro="Every Sahyadri pearl is traced to the farm it grew on. Meet the farms and the people who tend them." />
+      <PageTitle
+        eyebrow="Our pearl farming"
+        title="A pearl takes time. We grow it with patience."
+        intro="We are pearl farmers. Our pearls are cultivated within living mussels through a carefully managed process, over a cultivation cycle of 2+ years, then harvested, assessed and selected for jewellery."
+      />
+      <ol className="mb-16 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        {FARMING_STEPS.map((s, i) => (
+          <li key={s.title} className="bg-bg p-6 lg:p-8">
+            <p className="lux-track text-[12px] text-gold">{String(i + 1).padStart(2, '0')}</p>
+            <h2 className="mt-2 font-serif text-2xl">{s.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+      <h2 className="mb-6 font-serif text-3xl">Our farms</h2>
       <ul className="grid gap-12 md:grid-cols-2">
         {farms.map((f) => (
           <li key={f.id}>

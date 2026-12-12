@@ -1,5 +1,6 @@
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { JsonLd, meta } from '@/lib/seo';
+import { FARMING_FAQ } from '@/lib/farming-copy';
 import { get } from '@/lib/server-api';
 
 export const metadata = meta({ title: 'FAQ', description: 'Answers about our pearls, orders, delivery and returns.', path: '/faq' });
@@ -7,7 +8,16 @@ export const metadata = meta({ title: 'FAQ', description: 'Answers about our pea
 interface Faq { id: string; question: string; answer: string; group: string | null }
 
 export default async function FaqPage() {
-  const faqs = (await get<Faq[]>('/content/faq', { revalidate: 300 })) ?? [];
+  const own = (await get<Faq[]>('/content/faq', { revalidate: 300 })) ?? [];
+  // The pearl-farming answers from the brand's copy pack, unless the admin already has the same question.
+  const asked = new Set(own.map((f) => f.question.trim().toLowerCase()));
+  const farming = FARMING_FAQ.filter((f) => !asked.has(f.question.toLowerCase())).map((f, i) => ({
+    id: `farming-${i}`,
+    question: f.question,
+    answer: f.answer,
+    group: 'Pearl farming & authenticity',
+  }));
+  const faqs: Faq[] = [...farming, ...own];
   const groups = [...new Set(faqs.map((f) => f.group ?? 'General'))];
   return (
     <Container className="max-w-4xl">

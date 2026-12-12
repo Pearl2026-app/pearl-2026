@@ -95,6 +95,90 @@ export function toCard(p: CardRow) {
 }
 
 /**
+ * A design's finishes (yellow, rose and white gold) are separate products whose SKUs share the design code:
+ * SP-JRP-01-1, SP-JRP-01-2, SP-JRP-01-3. Each finish keeps its own photos, price, stock and SKU, so choosing one on
+ * the site switches to that product and the cart always gets the finish that was chosen.
+ */
+export const designOf = (sku: string) => /^(.+)-(\d+)$/.exec(sku)?.[1] ?? null;
+
+/** "Yellow Gold finish" → "Yellow Gold"; falls back to the part of the name after "·". */
+export function finishLabel(metal: string | null, name: string) {
+  const fromMetal = (metal ?? '').replace(/\s*finish\s*$/i, '').trim();
+  return fromMetal || name.split('·')[1]?.trim() || null;
+}
+
+const FINISH_RANK = (label: string | null) => {
+  const l = (label ?? '').toLowerCase();
+  const i = ['yellow', 'rose', 'white'].findIndex((k) => l.includes(k));
+  return i < 0 ? 9 : i;
+};
+
+const FINISH_SELECT = {
+  id: true,
+  slug: true,
+  sku: true,
+  name: true,
+  metal: true,
+  pricePaise: true,
+  priceOnRequest: true,
+  stockType: true,
+  soldAt: true,
+  outOfStock: true,
+  quantity: true,
+  images: { orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }], take: 1, select: { url: true, variants: true } },
+} satisfies Prisma.ProductSelect;
+
+export type FinishOption = {
+  id: string;
+  slug: string;
+  sku: string;
+  label: string | null;
+  image: { url: string; variants: Prisma.JsonValue } | null;
+  pricePaise: number | null;
+  priceOnRequest: boolean;
+  available: boolean;
+};
+
+/** The finishes of every design among these rows that the shopper may see (designs with one finish get none). */
+export async function finishesFor(prisma: PrismaService, skus: string[], where: Prisma.ProductWhereInput) {
+  const designs = [...new Set(skus.map(designOf).filter((d): d is string => !!d))];
+  const out = new Map<string, FinishOption[]>();
+  if (!designs.length) return out;
+  const rows = await prisma.product.findMany({
+    where: { AND: [where, { OR: designs.map((d) => ({ sku: { startsWith: `${d}-` } })) }] },
+    select: FINISH_SELECT,
+  });
+  for (const r of rows) {
+    const d = designOf(r.sku);
+    if (!d || !designs.includes(d)) continue;
+    const sold = r.stockType === 'UNIQUE' && !!r.soldAt;
+    const list = out.get(d) ?? [];
+    list.push({
+      id: r.id,
+      slug: r.slug,
+      sku: r.sku,
+      label: finishLabel(r.metal, r.name),
+      image: r.images[0] ?? null,
+      pricePaise: r.priceOnRequest ? null : r.pricePaise,
+      priceOnRequest: r.priceOnRequest,
+      available: !sold && !r.outOfStock && r.quantity > 0,
+    });
+    out.set(d, list);
+  }
+  for (const [d, list] of out) {
+    if (list.length < 2) out.delete(d);
+    else list.sort((a, b) => FINISH_RANK(a.label) - FINISH_RANK(b.label) || a.sku.localeCompare(b.sku));
+  }
+  return out;
+}
+
+/** Cards with each design's finishes attached (one extra query for the whole list). */
+export async function toCardsWithFinishes(prisma: PrismaService, rows: CardRow[], where: Prisma.ProductWhereInput) {
+  const fin = await finishesFor(prisma, rows.map((r) => r.sku), where);
+  return rows.map((r) => ({ ...toCard(r), finishes: fin.get(designOf(r.sku) ?? '') ?? null }));
+}
+
+/**
  * Products the public may see in a city: published, not archived, and available to that address (client, 27 Oct) —
  * shown in that city by hand, own stock sold everywhere, or a piece whose vendor serves that city. A vendor's
  * pieces never appear outside the vendor's cities (unless "Where to display" says otherwise by hand).
@@ -228,7 +312,7 @@ export class PublicCatalogueController {
         take: q.pageSize,
       });
     }
-    return { items: rows.map(toCard), total, page: q.page, pageSize: q.pageSize };
+    return { items: await toCardsWithFinishes(this.prisma, rows, publicWhere(cityId, q.pin)), total, page: q.page, pageSize: q.pageSize };
   }
 
   @Public()
@@ -318,6 +402,11 @@ export class PublicCatalogueController {
       related = [...related, ...more];
     }
     const card = toCard(p);
+    const visible = publicWhere(cityId, pin);
+    const [finishMap, relatedCards] = await Promise.all([
+      finishesFor(this.prisma, [p.sku], visible),
+      toCardsWithFinishes(this.prisma, related, visible),
+    ]);
     const reserved = card.available && p.stockType === 'UNIQUE' && p.stockHolds.length > 0;
     return {
       ...card,
@@ -350,7 +439,10 @@ export class PublicCatalogueController {
       seoDescription: p.seoDescription,
       rating: { average: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : null, count: agg._count._all },
       reviews: reviews.map((r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body, photoUrls: r.photoUrls, createdAt: r.createdAt, name: r.customer.user.name.split(' ')[0] })),
-      related: related.map(toCard),
+      related: relatedCards,
+      /** The same design in its other finishes (this one included), each its own product. */
+      finishes: finishMap.get(designOf(p.sku) ?? '') ?? null,
+      finishLabel: finishLabel(p.metal, p.name),
       updatedAt: p.updatedAt,
     };
   }
@@ -405,7 +497,8 @@ export class PublicCatalogueController {
     const f = await this.prisma.farm.findFirst({ where: { slug, isActive: true, archivedAt: null } });
     if (!f) throw notFound('Farm');
     // Same pieces the shopper sees elsewhere: a franchise's own pieces only in its area.
-    const products = await this.prisma.product.findMany({ where: { AND: [publicWhere(await this.cityId(citySlug), pin), { farmId: f.id }] }, select: CARD_SELECT, orderBy: [{ soldAt: { sort: 'desc', nulls: 'first' } }, { publishedAt: 'desc' }], take: 48 });
-    return { ...f, latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null, products: products.map(toCard) };
+    const visible = publicWhere(await this.cityId(citySlug), pin);
+    const products = await this.prisma.product.findMany({ where: { AND: [visible, { farmId: f.id }] }, select: CARD_SELECT, orderBy: [{ soldAt: { sort: 'desc', nulls: 'first' } }, { publishedAt: 'desc' }], take: 48 });
+    return { ...f, latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null, products: await toCardsWithFinishes(this.prisma, products, visible) };
   }
 }

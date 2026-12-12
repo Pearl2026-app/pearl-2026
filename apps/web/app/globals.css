@@ -191,9 +191,9 @@ html.lenis body {
   }
 }
 
-/* ── Page ground: plain pearl ivory ───────────────────────────────────────── */
+/* ── Page ground: pearl ivory, painted on html so the sea's light (body::before/after) can sit just above it ── */
 body {
-  background: var(--color-bg);
+  background: transparent;
 }
 
 /* ── Scroll reveal ────────────────────────────────────────────────────────── */
@@ -401,3 +401,37 @@ body[data-nh-film='on'] header.sticky {
   transition: transform var(--duration-hover) var(--ease-silk);
 }
 .shell-tile:hover .shell-tile__img { transform: scale(1.06); }
+
+/* Height of the sticky site header, for things that stick just below it (filters, editorial columns). */
+:root { --header-h: 65px; }
+@media (min-width: 1024px) { :root { --header-h: 126px; } }
+.filter-rail { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
+/* The sea's light on every page: a faint sunlit-water wash and slow caustic light at the top of the page, under the
+   content. The home page's own sea sits over it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 38% at 72% -8%, rgb(118 188 190 / 0.16), transparent 70%),
+    linear-gradient(180deg, rgb(205 230 228 / 0.35), transparent 42%);
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.45 0 0 0 0 0.5 3 0 0 0 -1.2'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0.85 0 0 0 0 0.5 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  background-size: 760px 760px;
+  opacity: 0.06;
+  mask-image: linear-gradient(180deg, #000, transparent 45%);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 45%);
+  animation: uw-tide 60s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  body::after { animation: none; }
+}

@@ -146,6 +146,8 @@ export default async function HomePage() {
           of this file to bring back the ocean film. */}
       {USE_NACRE_HERO ? <NacreHero
           href={crownHref}
+          finishes={crown?.finishes ?? null}
+          turntableId={crown?.id}
           film={{
             tall: { dir: '/nacre/film', count: 120, w: 720, h: 1130 },
             wide: { dir: '/nacre/film-wide', count: 120, w: 1074, h: 604 },
@@ -210,19 +212,20 @@ export default async function HomePage() {
             )}
           </div>
           <div className="flex flex-col justify-center bg-ink px-6 py-12 text-white md:px-12 lg:px-20">
-            <p className="lux-track text-[12px] text-gold">Our pearls</p>
+            <p className="lux-track text-[12px] text-gold">From our pearl farms</p>
             <h2 className="mt-3 font-serif text-[34px] leading-tight lg:text-[48px]">
-              Know where your pearl comes from.
+              We grow the pearls behind our jewellery.
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
-              Meet the farms we work with and the pieces they supply, before you choose.
+              Sahyadri Pearls is rooted in pearl farming. Our team cultivates genuine pearls within living mussels, cares for
+              each batch through a 2+ year development cycle, and selects the harvested pearls for our jewellery collections.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/our-farm"
                 className="lux-track inline-flex min-h-11 items-center bg-gold px-8 text-ink transition-colors hover:bg-white"
               >
-                Meet the farms
+                Discover how we farm pearls
               </Link>
             </div>
           </div>

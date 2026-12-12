@@ -34,7 +34,18 @@ export function apiQuery(sp: SearchParams, fixed: Record<string, string | undefi
   return p;
 }
 
-export async function Catalogue({ searchParams, fixed, basePath }: { searchParams: SearchParams; fixed: Record<string, string | undefined>; basePath: string }) {
+export async function Catalogue({
+  searchParams,
+  fixed,
+  basePath,
+  editorial = false,
+}: {
+  searchParams: SearchParams;
+  fixed: Record<string, string | undefined>;
+  basePath: string;
+  /** Beside a held picture (the Exclusive page): no filter column; the filter bar sticks on every screen size. */
+  editorial?: boolean;
+}) {
   const [city, pin] = await Promise.all([cityFromCookie(), pinFromCookie()]);
   const q = apiQuery(searchParams, fixed, city, pin);
   const facetQ = new URLSearchParams();
@@ -53,8 +64,8 @@ export async function Catalogue({ searchParams, fixed, basePath }: { searchParam
     return s ? `${basePath}?${s}` : basePath;
   };
   return (
-    <div className="lg:grid lg:grid-cols-[240px_1fr] lg:gap-12">
-      <FilterPanel filters={filters!} hide={Object.keys(fixed).filter((k) => fixed[k])} />
+    <div className={editorial ? '' : 'lg:grid lg:grid-cols-[240px_1fr] lg:gap-12'}>
+      <FilterPanel filters={filters!} hide={Object.keys(fixed).filter((k) => fixed[k])} barOnly={editorial} />
       <div>
         <div className="mb-6 flex items-center justify-between gap-3">
           <p className="text-sm text-muted" aria-live="polite">
@@ -64,7 +75,7 @@ export async function Catalogue({ searchParams, fixed, basePath }: { searchParam
         </div>
         <h2 className="sr-only">Pieces</h2>
         {page.items.length ? (
-          <ProductGrid products={page.items} priorityCount={4} />
+          <ProductGrid products={page.items} priorityCount={4} narrow={editorial} />
         ) : (
           <div className="border border-dashed border-line px-6 py-16 text-center">
             <p className="font-serif text-2xl">Nothing matches those filters</p>

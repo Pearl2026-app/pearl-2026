@@ -195,15 +195,38 @@ const SHELL = (() => {
   return { d, ribs: ribs.join(' ') };
 })();
 
-export function CategoryTiles({ tiles }: { tiles: Array<{ label: string; href: string; image: string | null }> }) {
+export function CategoryTiles({
+  tiles,
+  compact = false,
+}: {
+  tiles: Array<{ label: string; href: string; image: string | null }>;
+  /** Smaller shells in one row (the jewellery pages). */
+  compact?: boolean;
+}) {
+  const cols = compact
+    ? tiles.length >= 6
+      ? 'lg:grid-cols-6'
+      : tiles.length === 5
+        ? 'lg:grid-cols-5'
+        : 'lg:grid-cols-4'
+    : tiles.length === 3
+      ? 'lg:grid-cols-3'
+      : tiles.length >= 5
+        ? 'lg:grid-cols-5'
+        : 'lg:grid-cols-4';
   return (
     <ul
-      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:gap-8 lg:overflow-visible lg:px-0 ${tiles.length === 3 ? 'lg:grid-cols-3' : tiles.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-8'} ${cols}`}
     >
       {tiles.map((t, k) => {
         const id = `shell-${k}`;
         return (
-          <li key={t.label} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${k * 90}ms` }} className="w-[58%] shrink-0 snap-start sm:w-[36%] lg:w-auto">
+          <li
+            key={t.label}
+            data-reveal="3d"
+            style={{ ['--reveal-delay' as string]: `${k * 90}ms` }}
+            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[30%] sm:w-[22%]' : 'w-[58%] sm:w-[36%]'}`}
+          >
             <Link href={t.href} className="shell-tile group block text-center">
               <svg viewBox="0 0 200 200" className="shell-tile__shell block w-full" role="img" aria-label={t.label}>
                 <defs>

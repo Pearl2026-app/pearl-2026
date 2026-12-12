@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { cx } from '@sahyadri/ui';
 import { api, errorText } from '@/lib/api';
 import type { ProductDetail } from '@/lib/types';
+import { FinishPicker } from './finish-swatches';
 import { HeartIcon } from './icons';
 import { useSession } from './session';
 import { EnquireButton } from './whatsapp';
@@ -98,6 +99,12 @@ export function BuyActions({ p }: { p: ProductDetail }) {
   const [size, setSize] = useState('');
   const [sizeNudge, setSizeNudge] = useState(false);
   const needSize = () => setSizeNudge(true);
+  // Another finish opens in place: start its size choice afresh (sizes and stock belong to each finish).
+  useEffect(() => {
+    setSize('');
+    setSizeNudge(false);
+  }, [p.id]);
+  const finishPicker = p.finishes && p.finishes.length > 1 && <FinishPicker finishes={p.finishes} currentId={p.id} />;
   const sizePicker = (p.sizes?.length ?? 0) > 0 && canBuy && (
     <fieldset className={`border p-3 ${sizeNudge && !size ? 'border-danger' : 'border-line'}`}>
       <legend className="px-1 text-sm">
@@ -139,6 +146,7 @@ export function BuyActions({ p }: { p: ProductDetail }) {
   return (
     <>
       <div className="hidden flex-col gap-3 lg:flex">
+        {finishPicker}
         {sizePicker}
         {canBuy && (
           <div className="grid grid-cols-2 gap-3">
@@ -154,10 +162,11 @@ export function BuyActions({ p }: { p: ProductDetail }) {
         />
       </div>
       {/* Phones: WhatsApp stays in the page; the sticky bar below holds the buying actions. */}
-      {canBuy && (
+      {(canBuy || finishPicker) && (
         <div className="flex flex-col gap-3 lg:hidden">
-          {sizePicker}
-          <EnquireButton enquiry={enquiry} label={label} variant="outline" className="border-line" />
+          {finishPicker}
+          {canBuy && sizePicker}
+          {canBuy && <EnquireButton enquiry={enquiry} label={label} variant="outline" className="border-line" />}
         </div>
       )}
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-bg/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur lg:hidden">

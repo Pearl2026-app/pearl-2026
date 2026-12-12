@@ -244,6 +244,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 <p className="leading-relaxed text-ink/90">{p.description}</p>
               </Fold>
             )}
+            {/* The pearl's origin, in the words the brand uses for every piece (website copy pack, 05). */}
+            <Fold title="From our pearl farms">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
+                {[
+                  ['Pearl origin', 'Cultivated by Sahyadri pearl farmers'],
+                  ['Pearl type', 'Genuine cultured pearl (mussel-grown)'],
+                  ['Cultivation method', 'Mother-of-Pearl nucleus, as per our cultivation SOP'],
+                  ['Cultivation period', '2+ years, subject to the batch'],
+                ].map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-muted">{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Fold>
             <Fold title="Specification" id="spec">
               <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
                 {spec

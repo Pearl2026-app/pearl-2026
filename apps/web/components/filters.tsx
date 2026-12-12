@@ -160,23 +160,26 @@ function Panel({ filters, hide }: { filters: Filters; hide: string[] }) {
 
 const FILTER_KEYS = ['category', 'collection', 'farm', 'shape', 'colour', 'carat_min', 'carat_max', 'price_min', 'price_max', 'in_stock', 'exclusive'];
 
-export function FilterPanel({ filters, hide }: { filters: Filters; hide: string[] }) {
+export function FilterPanel({ filters, hide, barOnly = false }: { filters: Filters; hide: string[]; barOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const { sp, update, pending } = useParamsUpdate();
   const active = FILTER_KEYS.filter((k) => sp.get(k));
   const clear = () => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])));
   return (
     <>
-      <div className="mb-4 flex items-center gap-3 lg:hidden">
+      {/* Phones: a slim bar that stays under the header while the pieces scroll; the filters open in a sheet. */}
+      <div className={`sticky top-[var(--header-h)] z-20 -mx-4 mb-4 flex items-center gap-3 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur ${barOnly ? 'lg:mx-0 lg:px-0' : 'lg:hidden'}`}>
         <button onClick={() => setOpen(true)} className="min-h-11 border border-ink px-5 text-sm" aria-expanded={open}>
           Filter{active.length ? ` (${active.length})` : ''}
         </button>
         {active.length > 0 && <button onClick={clear} className="text-sm text-accent underline">Clear all</button>}
         {pending && <span className="text-xs text-muted">Updating…</span>}
       </div>
-      <aside className="hidden lg:block" aria-label="Filters">
-        <div className="sticky top-36">
-          <div className="flex items-center justify-between">
+      {/* Desktop: the panel stays beside the pieces under the header and scrolls on its own when it is taller than the
+          screen, so every filter stays within reach. */}
+      <aside className={barOnly ? 'hidden' : 'hidden lg:block'} aria-label="Filters">
+        <div className="filter-rail sticky top-[calc(var(--header-h)+16px)] max-h-[calc(100vh-var(--header-h)-32px)] overflow-y-auto overscroll-contain pr-2">
+          <div className="sticky top-0 z-10 flex items-center justify-between bg-bg pb-1">
             <p className="font-serif text-2xl">Filter</p>
             {active.length > 0 && <button onClick={clear} className="text-sm text-accent underline">Clear all</button>}
           </div>
@@ -184,7 +187,7 @@ export function FilterPanel({ filters, hide }: { filters: Filters; hide: string[
         </div>
       </aside>
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+        <div className={`fixed inset-0 z-50 ${barOnly ? '' : 'lg:hidden'}`} role="dialog" aria-modal="true" aria-label="Filters">
           <button className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} aria-label="Close filters" />
           <div className="fade-in absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto bg-bg px-5 pb-28">
             <div className="sticky top-0 flex items-center justify-between bg-bg py-4">

@@ -10,7 +10,7 @@ import { badRequest, notFound } from '../../common/errors';
 import { SettingsService } from '../../common/settings.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MediaService } from '../media/media.service';
-import { CARD_SELECT, publicWhere, toCard } from './catalogue.public';
+import { CARD_SELECT, publicWhere, toCardsWithFinishes } from './catalogue.public';
 
 const live = () => {
   const now = new Date();
@@ -114,14 +114,20 @@ export class PublicContentController {
       }),
       this.prisma.product.findMany({ where: { AND: [publicWhere(cityId, pin), { isExclusive: true }] }, select: CARD_SELECT, orderBy: [{ soldAt: { sort: 'desc', nulls: 'first' } }, { sortOrder: 'asc' }], take: 8 }),
     ]);
+    const visible = publicWhere(cityId, pin);
+    const [featuredCards, newestCards, exclusiveCards] = await Promise.all([
+      toCardsWithFinishes(this.prisma, featured.length ? featured : newest, visible),
+      toCardsWithFinishes(this.prisma, newest, visible),
+      toCardsWithFinishes(this.prisma, exclusive, visible),
+    ]);
     return {
       banners,
       blocks: Object.fromEntries(blocks.map((b) => [b.key, { title: b.title, kind: b.kind, data: b.data }])),
       collections,
-      featured: (featured.length ? featured : newest).map(toCard),
-      newest: newest.map(toCard),
+      featured: featuredCards,
+      newest: newestCards,
       farms: farms.map(({ _count, ...f }) => ({ ...f, productCount: _count.products })),
-      exclusive: exclusive.map(toCard),
+      exclusive: exclusiveCards,
       testimonials,
       gallery,
     };

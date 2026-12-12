@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Catalogue, CatalogueSkeleton, type SearchParams } from '@/components/catalogue';
+import { CategoryShellRow } from '@/components/category-shells';
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { breadcrumbJsonLd, JsonLd, meta } from '@/lib/seo';
 import { get } from '@/lib/server-api';
@@ -23,6 +24,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
     <Container>
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Jewellery', href: '/jewellery' }, { name: c.name }]} />
       <PageTitle eyebrow="Jewellery" title={c.name} intro={c.description} />
+      <CategoryShellRow current={c.slug} />
       {c.slug === 'rings' && (
         <p className="mb-6 text-sm">
           Not sure where to start? <Link href="/ring-finder" className="text-accent underline">Try the Ring Finder</Link>: a few questions, and rings that suit you.
