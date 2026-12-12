@@ -1,7 +1,7 @@
 'use client';
 // Home hero in the NACRE style, as a five-chapter scroll journey: the signature ring resting on a sunlit sea, a dive
-// below the surface, three chapters while the ring turns and drifts in open water, then a glass bubble and a shop
-// card. The sea is drawn in CSS; pass `surface` / `depth` photos to use real imagery instead. The ring is drawn frame
+// below the surface, three chapters while the ring turns and drifts in open water, then the shop card beside the ring
+// (tinted to the chosen gold). The sea is drawn in CSS; pass `surface` / `depth` photos to use real imagery instead. The ring is drawn frame
 // by frame from /public/nacre/ring (120 turntable stills, background removed). Reduced motion: the first chapter only.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +19,19 @@ const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 
 type FilmSrc = { dir: string; count: number; w: number; h: number };
 const FILM_END = 0.3;
+// With an opening film the hero is 1.6 screens of film, then 2 screens for the ring's chapters. The timeline below is
+// written on one 0–1 scale (film 0–0.3, ring 0.3–1); toP/fromP map the scroll onto it.
+const FILM_SCREENS = 1.62;
+const RING_SCREENS = 2;
+const SPLIT = FILM_SCREENS / (FILM_SCREENS + RING_SCREENS);
+const toP = (raw: number) => (raw < SPLIT ? (raw / SPLIT) * FILM_END : FILM_END + ((raw - SPLIT) / (1 - SPLIT)) * (1 - FILM_END));
+const fromP = (p: number) => (p < FILM_END ? (p / FILM_END) * SPLIT : SPLIT + ((p - FILM_END) / (1 - FILM_END)) * (1 - SPLIT));
+// The turntable stills are the yellow-gold ring; rose and white are shown by tinting them.
+const TINT: Record<string, string> = {
+  yellow: '',
+  rose: 'sepia(0.3) saturate(1.35) hue-rotate(-20deg) brightness(1.02)',
+  white: 'saturate(0.06) brightness(1.1) contrast(1.04)',
+};
 
 const LABELS = ['Scroll to discover', 'The origin', 'The journey', 'The craft', 'Made to be yours'];
 const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
@@ -52,7 +65,7 @@ export function NacreHero({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const depthRef = useRef<HTMLDivElement>(null);
   const motesRef = useRef<HTMLCanvasElement>(null);
-  const bubble = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLCanvasElement>(null);
   const filmRef = useRef<HTMLCanvasElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -63,10 +76,8 @@ export function NacreHero({
   // The finish chosen in the shop card: its own product, photo, SKU and price.
   const [finishId, setFinishId] = useState(turntableId ?? finishes?.[0]?.id ?? '');
   const sel = finishes?.find((f) => f.id === finishId) ?? null;
-  const plate = useRef<HTMLDivElement>(null);
-  // The turning ring stands for the turntable finish only; any other finish shows its own photo in the bubble.
-  const photoOnly = useRef(false);
-  photoOnly.current = !!sel && sel.id !== turntableId;
+  const tone = (sel?.label ?? '').toLowerCase();
+  const tint = TINT[tone.includes('rose') ? 'rose' : tone.includes('white') ? 'white' : 'yellow'];
   const onShell = Boolean(surface) && !film;
   const filmKey = film ? JSON.stringify(film) : '';
 
@@ -76,7 +87,7 @@ export function NacreHero({
     if (!el || !st) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const headH = parseFloat(getComputedStyle(el).getPropertyValue('--nh-top')) || 0;
-    window.scrollTo({ top: top - headH + MARKS[i] * (el.offsetHeight - st.clientHeight) + 2, behavior: 'smooth' });
+    window.scrollTo({ top: top - headH + (film ? fromP(MARKS[i]) : MARKS[i]) * (el.offsetHeight - st.clientHeight) + 2, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -239,7 +250,8 @@ export function NacreHero({
     const frame = (t: number) => {
       raf = 0;
       const r = el.getBoundingClientRect();
-      const p = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - H));
+      const raw = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - H));
+      const p = filmCount ? toP(raw) : raw;
 
       // Backdrop: push into the surface, then dissolve into the depths.
       const sf = surfaceRef.current;
@@ -265,11 +277,15 @@ export function NacreHero({
       }
       if (dp) {
         dp.style.opacity = String(filmCount ? span(p, 0.25, 0.33) : span(p, 0.17, 0.32));
-        dp.style.transform = `scale(${lerp(1.35, 1, span(p, 0.17, 0.5))}) translateY(${lerp(0, -4, span(p, 0.5, 1))}%)`;
+        // Ends at full size with no transform: its photo is then pinned to the screen exactly like the sea below the hero
+        // (.uw-bg), so the hero hands over to the rest of the page without a seam.
+        const sc = lerp(1.35, 1, span(p, 0.17, 0.6));
+        dp.style.transform = sc < 1.0005 ? 'none' : `scale(${sc})`;
       }
+      if (shadeRef.current) shadeRef.current.style.opacity = String(1 - span(p, 0.93, 1));
       mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
-      // Ring: on the surface → rises into open water → drifts with the chapters → into the bubble.
+      // Ring: on the surface → rises into open water → drifts with the chapters → beside the shop card.
       const side = wide
         ? lerp(0, -0.14, span(p, 0.25, 0.32)) +
           lerp(0, 0.3, span(p, 0.45, 0.52)) -
@@ -298,31 +314,6 @@ export function NacreHero({
       cv.style.opacity = filmCount ? String(span(p, 0.26, 0.33)) : '1';
       cv.style.transform = `translate3d(${x - cv.offsetWidth / 2}px, ${y - cv.offsetHeight / 2 + bob}px, 0) scale(${scale})`;
       draw(Math.round(((p * 2) % 1) * (FRAMES - 1)));
-
-      // Glass bubble around the ring at the boutique.
-      const bp = span(p, 0.84, 0.93);
-      const b = bubble.current;
-      if (b) {
-        const bw = cv.offsetWidth * scale * 1.35;
-        const bh = bw * 0.62;
-        b.style.width = `${bw}px`;
-        b.style.height = `${bh}px`;
-        b.style.transform = `translate3d(${x - bw / 2}px, ${y - bh / 2 + bob}px, 0) scale(${lerp(0.6, 1, bp)})`;
-        b.style.opacity = String(bp);
-        // The chosen finish's own photo on a pearly dish in the bubble: shown for another finish, and as a stand-in
-        // while the turning ring's frames are still on their way.
-        const pl = plate.current;
-        if (pl) {
-          const show = photoOnly.current || current < 0;
-          const pw = bw * 0.78;
-          const ph = bh * 0.8;
-          pl.style.width = `${pw}px`;
-          pl.style.height = `${ph}px`;
-          pl.style.transform = `translate3d(${x - pw / 2}px, ${y - ph / 2 + bob}px, 0) scale(${lerp(0.6, 1, bp)})`;
-          pl.style.opacity = String(show ? bp : 0);
-          if (photoOnly.current) cv.style.opacity = String(Number(cv.style.opacity || 1) * (1 - bp));
-        }
-      }
 
       // Chapter copy.
       for (const c of copies) {
@@ -401,7 +392,12 @@ export function NacreHero({
   }, [onShell, filmKey]);
 
   return (
-    <section ref={section} className={s.hero} aria-labelledby="hero-title">
+    <section
+      ref={section}
+      className={s.hero}
+      style={film ? { height: `${100 + (FILM_SCREENS + RING_SCREENS) * 100}svh` } : undefined}
+      aria-labelledby="hero-title"
+    >
       <div ref={stage} className={s.stage}>
         <div className={`${s.veil} ${ready ? s.veilOpen : ''}`} aria-hidden="true">
           <b>SAHYADRI</b>
@@ -438,15 +434,15 @@ export function NacreHero({
           </div>
           {film && <canvas ref={filmRef} className={s.film} />}
           <canvas ref={motesRef} className={s.motes} />
-          <div className={s.shade} />
-          <div ref={bubble} className={s.bubble} />
-          {sel?.image && (
-            <div ref={plate} className={s.plate}>
-              <img key={sel.id} src={sel.image.variants?.['800'] ?? sel.image.url} alt="" decoding="async" />
-            </div>
-          )}
+          <div ref={shadeRef} className={s.shade} />
         </div>
-        <canvas ref={ring} className={s.ring} role="img" aria-label="Pearl ring in yellow gold" />
+        <canvas
+          ref={ring}
+          className={s.ring}
+          style={tint ? { filter: `${tint} drop-shadow(0 22px 30px rgb(5 25 30 / 0.4))` } : undefined}
+          role="img"
+          aria-label={`Pearl ring in ${sel?.label?.toLowerCase() ?? 'yellow gold'}`}
+        />
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
         <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win={film ? '0,0,0.03,0.08' : '0,0,0.10,0.17'}>

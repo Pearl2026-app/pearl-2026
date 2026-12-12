@@ -36,10 +36,12 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
-    alpha: false,
+    // Transparent: the pendant hangs over the page's own underwater photo (the drawn backdrop below is kept but hidden).
+    alpha: true,
     powerPreference: 'high-performance',
     stencil: false,
   });
+  renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -87,6 +89,7 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
   bg.frustumCulled = false;
   bg.renderOrder = -1000;
+  bg.visible = false;
   scene.add(bg);
 
   const keyL = new THREE.SpotLight('#fff4e4', 30, 12, 0.4, 0.9, 2);

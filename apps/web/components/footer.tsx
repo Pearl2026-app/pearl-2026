@@ -32,7 +32,7 @@ export function Footer({ site }: { site: Site }) {
     { href: '/business', label: 'Business buyers (B2B)' },
   ];
   return (
-    <footer className="mt-16">
+    <footer className="site-footer mt-16">
       <div className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 md:flex-row md:items-center md:justify-between lg:px-8">
           <div>

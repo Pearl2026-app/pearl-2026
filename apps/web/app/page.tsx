@@ -157,8 +157,8 @@ export default async function HomePage() {
 
       {/* Everything below the hero is under water. */}
       <Underwater>
-      {/* Why buy here, in four lines. */}
-      <div className="border-b border-line bg-surface">
+      {/* Why buy here, in four lines (no band of its own: it sits on the same sea as everything else). */}
+      <div>
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-y-5 px-4 py-6 lg:grid-cols-4 lg:px-8">
           {trustItems.slice(0, 4).map((t) => (
             <li key={t.title} className="flex items-center justify-center gap-3 text-center">

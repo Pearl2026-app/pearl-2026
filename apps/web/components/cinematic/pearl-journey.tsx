@@ -58,8 +58,9 @@ export function PearlJourney({ href }: { href: string }) {
   }
 
   return (
-    <section ref={root} aria-label="Nature's art" className="relative h-[440svh] bg-[#082b34] lg:h-[520svh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+    <section ref={root} aria-label="Nature's art" className="relative h-[400svh]">
+      {/* 4 screens long, on the page's own sea; a soft pool of shade (clear at the edges, so no seam) behind the pendant. */}
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,rgb(4_22_28/0.5),transparent_75%)]">
         <canvas
           ref={canvas}
           aria-hidden

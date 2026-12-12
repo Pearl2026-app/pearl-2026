@@ -304,7 +304,9 @@ body[data-nh-film='on'] header.sticky {
 
 /* Home page under water (components/underwater.tsx): the theme colours turn light-on-sea inside .uw, and a fixed sea
    sits behind the content. Product and category pictures keep their own pearly grounds. */
-.uw {
+/* The footer joins in on the home page (body:has(.uw)), with its own clipped copy of the same pinned sea. */
+.uw,
+body:has(.uw) .site-footer {
   --color-bg: transparent;
   --color-surface: rgb(255 255 255 / 0.06);
   --color-surface-muted: rgb(255 255 255 / 0.09);
@@ -325,7 +327,8 @@ body[data-nh-film='on'] header.sticky {
   clip-path: inset(0);
   color: var(--color-ink);
 }
-.uw-bg {
+.uw-bg,
+body:has(.uw) .site-footer::before {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -385,10 +388,27 @@ body[data-nh-film='on'] header.sticky {
 .uw .bg-white { background-color: rgb(255 255 255 / 0.08) !important; }
 .uw .bg-gold,
 .uw .bg-accent,
+body:has(.uw) .site-footer .bg-accent,
 .uw .group:hover .group-hover\:bg-gold,
 .uw .group:hover .group-hover\:bg-white { color: #082b34 !important; }
 .uw .hover\:bg-\[\#e9dcc0\]:hover { color: #082b34; }
 .uw .nacre { background-color: #f5efe6; }
+body:has(.uw) .site-footer {
+  margin-top: 0;
+}
+body:has(.uw) .site-footer::before {
+  content: '';
+}
+body:has(.uw) .site-footer > div:first-child {
+  background: transparent;
+}
+/* The lower footer darkens gradually towards the sea floor instead of starting as a navy block. */
+body:has(.uw) .site-footer .bg-ink {
+  background: linear-gradient(180deg, transparent, rgb(3 20 26 / 0.5) 45%, rgb(3 20 26 / 0.7));
+}
+body:has(.uw) .site-footer img.bg-bg {
+  background-color: #f5efe6;
+}
 
 /* Category tiles as open shells (CategoryTiles in components/home-store.tsx). */
 .shell-tile__shell {
