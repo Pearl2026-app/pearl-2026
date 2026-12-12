@@ -66,6 +66,7 @@ export function NacreHero({
   const depthRef = useRef<HTMLDivElement>(null);
   const motesRef = useRef<HTMLCanvasElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLCanvasElement>(null);
   const filmRef = useRef<HTMLCanvasElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -283,6 +284,10 @@ export function NacreHero({
         dp.style.transform = sc < 1.0005 ? 'none' : `scale(${sc})`;
       }
       if (shadeRef.current) shadeRef.current.style.opacity = String(1 - span(p, 0.93, 1));
+      // The chapter rail and dots belong to the hero: gone before it hands over to the page.
+      const keep = String(1 - span(p, 0.94, 0.99));
+      if (railRef.current) railRef.current.style.opacity = keep;
+      if (dots.current) dots.current.style.opacity = keep;
       mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
       // Ring: on the surface → rises into open water → drifts with the chapters → beside the shop card.
@@ -552,7 +557,7 @@ export function NacreHero({
             </button>
           ))}
         </div>
-        <div className={s.rail} aria-hidden="true">
+        <div ref={railRef} className={s.rail} aria-hidden="true">
           <span className={s.cue}>
             <b />
             <span ref={label}>Scroll to discover</span>

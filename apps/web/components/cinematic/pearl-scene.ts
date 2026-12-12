@@ -333,6 +333,10 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
     camera.position.x += Math.sin(time * 0.27) * 0.01;
     camera.position.y += Math.sin(time * 0.19) * 0.008;
     camera.lookAt(look);
+    // Wide screens: while the words sit on the left, the pearl moves to the right of the frame.
+    const shift = camera.aspect > 1.1 ? sstep(0.12, 0.22, p) * (1 - sstep(0.74, 0.84, p)) : 0;
+    if (shift > 0.001) camera.setViewOffset(width, height, -width * 0.2 * shift, 0, width, height);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
 
     const form = sstep(0.58, 0.84, p);

@@ -406,6 +406,14 @@ body:has(.uw) .site-footer > div:first-child {
 body:has(.uw) .site-footer .bg-ink {
   background: linear-gradient(180deg, transparent, rgb(3 20 26 / 0.5) 45%, rgb(3 20 26 / 0.7));
 }
+body:has(.uw) .site-footer input[type='email'] {
+  background-color: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.35);
+  color: #f2f0e8;
+}
+body:has(.uw) .site-footer input[type='email']::placeholder {
+  color: rgb(242 240 232 / 0.6);
+}
 body:has(.uw) .site-footer img.bg-bg {
   background-color: #f5efe6;
 }
