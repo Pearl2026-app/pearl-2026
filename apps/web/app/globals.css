@@ -330,7 +330,12 @@ body[data-nh-film='on'] header.sticky {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, #1b6a75 0%, #11505b 18%, #0b3a44 45%, #082b34 72%, #061f27 100%);
+  /* The hero's own underwater photo (sun and light shafts from above, rocky floor below), held in place. A light
+     wash keeps text readable over it. */
+  background:
+    linear-gradient(180deg, rgb(6 30 37 / 0.1), rgb(6 30 37 / 0.22)),
+    url('/nacre/photos/depth.webp') center / cover no-repeat,
+    #0b3a44;
 }
 .uw-bg > * {
   position: absolute;

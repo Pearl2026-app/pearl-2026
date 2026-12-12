@@ -1,6 +1,6 @@
 'use client';
-// The home page below the hero, under water: deep teal sea with sun from above, light shafts, drifting caustics and
-// slow particles, pinned behind the content while the visitor scrolls (the wrapper's clip-path keeps the fixed layer
+// The home page below the hero, under water: the same sunlit underwater photo as the hero's last chapter, with slow
+// drifting particles, pinned behind the content while the visitor scrolls (the wrapper's clip-path keeps the fixed layer
 // inside it). Everything inside switches to light-on-sea colours through the theme variables (.uw in globals.css).
 import { useEffect, useRef, type ReactNode } from 'react';
 
@@ -56,11 +56,7 @@ export function Underwater({ children }: { children: ReactNode }) {
   return (
     <div ref={wrap} className="uw">
       <div className="uw-bg" aria-hidden="true">
-        <i className="uw-glow" />
-        <i className="uw-rays" />
-        <i className="uw-caustics" />
         <canvas ref={cv} className="uw-motes" />
-        <i className="uw-floor" />
       </div>
       {children}
     </div>
