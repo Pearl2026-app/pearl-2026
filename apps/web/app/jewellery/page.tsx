@@ -34,7 +34,7 @@ export default async function JewelleryPage({ searchParams }: { searchParams: Pr
           text="Designer pieces made in small numbers, each set with a genuine pearl cultivated by Sahyadri pearl farmers."
         >
           <Suspense fallback={<CatalogueSkeleton />}>
-            <Catalogue searchParams={sp} fixed={{}} basePath="/jewellery" editorial />
+            <Catalogue searchParams={sp} fixed={{ exclusive: 'true' }} basePath="/jewellery" editorial />
           </Suspense>
         </StickyEditorial>
       ) : (

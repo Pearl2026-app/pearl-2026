@@ -101,6 +101,18 @@ export function toCard(p: CardRow) {
  */
 export const designOf = (sku: string) => /^(.+)-(\d+)$/.exec(sku)?.[1] ?? null;
 
+/** A design's name without its finish: "Filigree Crown Pearl Ring · Rose Gold" → "filigree crown pearl ring". */
+const baseName = (name: string) => name.split('·')[0].trim().toLowerCase();
+
+/**
+ * The key that ties a design's finishes together: the shared design code AND the shared name. Both must match, so
+ * unrelated pieces whose SKUs merely end in a number (SP-RI-0013, SP-RI-0014…) are never offered as finishes.
+ */
+export const finishKey = (sku: string, name: string) => {
+  const d = designOf(sku);
+  return d && name.includes('·') ? `${d}|${baseName(name)}` : null;
+};
+
 /** "Yellow Gold finish" → "Yellow Gold"; falls back to the part of the name after "·". */
 export function finishLabel(metal: string | null, name: string) {
   const fromMetal = (metal ?? '').replace(/\s*finish\s*$/i, '').trim();
@@ -140,8 +152,9 @@ export type FinishOption = {
 };
 
 /** The finishes of every design among these rows that the shopper may see (designs with one finish get none). */
-export async function finishesFor(prisma: PrismaService, skus: string[], where: Prisma.ProductWhereInput) {
-  const designs = [...new Set(skus.map(designOf).filter((d): d is string => !!d))];
+export async function finishesFor(prisma: PrismaService, items: Array<{ sku: string; name: string }>, where: Prisma.ProductWhereInput) {
+  const keys = new Set(items.map((i) => finishKey(i.sku, i.name)).filter((k): k is string => !!k));
+  const designs = [...new Set([...keys].map((k) => k.split('|')[0]))];
   const out = new Map<string, FinishOption[]>();
   if (!designs.length) return out;
   const rows = await prisma.product.findMany({
@@ -149,8 +162,8 @@ export async function finishesFor(prisma: PrismaService, skus: string[], where: 
     select: FINISH_SELECT,
   });
   for (const r of rows) {
-    const d = designOf(r.sku);
-    if (!d || !designs.includes(d)) continue;
+    const d = finishKey(r.sku, r.name);
+    if (!d || !keys.has(d)) continue;
     const sold = r.stockType === 'UNIQUE' && !!r.soldAt;
     const list = out.get(d) ?? [];
     list.push({
@@ -174,8 +187,8 @@ export async function finishesFor(prisma: PrismaService, skus: string[], where: 
 
 /** Cards with each design's finishes attached (one extra query for the whole list). */
 export async function toCardsWithFinishes(prisma: PrismaService, rows: CardRow[], where: Prisma.ProductWhereInput) {
-  const fin = await finishesFor(prisma, rows.map((r) => r.sku), where);
-  return rows.map((r) => ({ ...toCard(r), finishes: fin.get(designOf(r.sku) ?? '') ?? null }));
+  const fin = await finishesFor(prisma, rows, where);
+  return rows.map((r) => ({ ...toCard(r), finishes: fin.get(finishKey(r.sku, r.name) ?? '') ?? null }));
 }
 
 /**
@@ -404,7 +417,7 @@ export class PublicCatalogueController {
     const card = toCard(p);
     const visible = publicWhere(cityId, pin);
     const [finishMap, relatedCards] = await Promise.all([
-      finishesFor(this.prisma, [p.sku], visible),
+      finishesFor(this.prisma, [p], visible),
       toCardsWithFinishes(this.prisma, related, visible),
     ]);
     const reserved = card.available && p.stockType === 'UNIQUE' && p.stockHolds.length > 0;
@@ -441,7 +454,7 @@ export class PublicCatalogueController {
       reviews: reviews.map((r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body, photoUrls: r.photoUrls, createdAt: r.createdAt, name: r.customer.user.name.split(' ')[0] })),
       related: relatedCards,
       /** The same design in its other finishes (this one included), each its own product. */
-      finishes: finishMap.get(designOf(p.sku) ?? '') ?? null,
+      finishes: finishMap.get(finishKey(p.sku, p.name) ?? '') ?? null,
       finishLabel: finishLabel(p.metal, p.name),
       updatedAt: p.updatedAt,
     };

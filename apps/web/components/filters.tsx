@@ -150,10 +150,12 @@ function Panel({ filters, hide }: { filters: Filters; hide: string[] }) {
         <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={sp.get('in_stock') === '1'} onChange={(e) => update({ in_stock: e.target.checked ? '1' : null })} />
         Available now
       </label>
-      <label className="flex min-h-12 items-center gap-3 pb-4 text-sm">
-        <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={sp.get('exclusive') === '1'} onChange={(e) => update({ exclusive: e.target.checked ? '1' : null })} />
-        Exclusive &amp; designer pieces
-      </label>
+      {!hide.includes('exclusive') && (
+        <label className="flex min-h-12 items-center gap-3 pb-4 text-sm">
+          <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={sp.get('exclusive') === '1'} onChange={(e) => update({ exclusive: e.target.checked ? '1' : null })} />
+          Exclusive &amp; designer pieces
+        </label>
+      )}
     </div>
   );
 }
@@ -163,8 +165,10 @@ const FILTER_KEYS = ['category', 'collection', 'farm', 'shape', 'colour', 'carat
 export function FilterPanel({ filters, hide, barOnly = false }: { filters: Filters; hide: string[]; barOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const { sp, update, pending } = useParamsUpdate();
-  const active = FILTER_KEYS.filter((k) => sp.get(k));
-  const clear = () => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])));
+  // Filters the page itself sets (a category page's category, the Exclusive page's flag) are not counted or cleared.
+  const keys = FILTER_KEYS.filter((k) => !hide.includes(k));
+  const active = keys.filter((k) => sp.get(k));
+  const clear = () => update(Object.fromEntries(keys.map((k) => [k, null])));
   return (
     <>
       {/* Phones: a slim bar that stays under the header while the pieces scroll; the filters open in a sheet. */}
