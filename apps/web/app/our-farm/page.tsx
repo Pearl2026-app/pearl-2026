@@ -21,7 +21,7 @@ export default async function FarmsPage() {
         title="A pearl takes time. We grow it with patience."
         intro="We are pearl farmers. Our pearls are cultivated within living mussels through a carefully managed process, over a cultivation cycle of 2+ years, then harvested, assessed and selected for jewellery."
       />
-      <ol className="mb-16 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+      <ol id="process" className="mb-10 grid scroll-mt-[calc(var(--header-h)+24px)] gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {FARMING_STEPS.map((s, i) => (
           <li key={s.title} className="bg-bg p-6 lg:p-8">
             <p className="lux-track text-[12px] text-gold">{String(i + 1).padStart(2, '0')}</p>
@@ -30,6 +30,23 @@ export default async function FarmsPage() {
           </li>
         ))}
       </ol>
+      {/* Copy pack 03, "The time behind the pearl", and a way on to the jewellery. */}
+      <div className="mb-16 flex flex-col gap-6 rounded-md bg-ink px-6 py-10 text-white md:flex-row md:items-center md:justify-between md:px-12">
+        <div className="max-w-2xl">
+          <p className="lux-track text-[12px] text-gold">The time behind the pearl</p>
+          <p className="mt-3 font-serif text-[26px] leading-snug lg:text-[32px]">Two years in the making. A story worth wearing.</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/80">
+            Our pearl cultivation cycle is 2+ years. Selected pearls are matched with suitable designs and brought into our
+            jewellery collections.
+          </p>
+        </div>
+        <Link
+          href="/collections/signature"
+          className="lux-track inline-flex min-h-12 shrink-0 items-center justify-center bg-gold px-8 text-ink transition-colors hover:bg-white"
+        >
+          Explore the collection
+        </Link>
+      </div>
       <h2 className="mb-6 font-serif text-3xl">Our farms</h2>
       <ul className="grid gap-12 md:grid-cols-2">
         {farms.map((f) => (

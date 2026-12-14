@@ -326,6 +326,22 @@
   width: max-content;
   transition: background 0.25s, transform 0.25s;
 }
+.cta {
+  margin-top: 26px;
+  pointer-events: auto;
+}
+.more {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--pearl);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.more:hover {
+  color: #fff;
+}
 .pill:hover {
   background: rgb(237 245 238 / 0.22);
   transform: translateY(-2px);

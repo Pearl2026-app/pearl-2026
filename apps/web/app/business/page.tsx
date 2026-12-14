@@ -21,7 +21,7 @@ export default function BusinessPortalPage() {
     <Container className="py-16">
       <p className="eyebrow">For jewellers, resellers & corporate buyers</p>
       <h1 className="ruled-heading mt-1 font-serif text-4xl lg:text-5xl">Business Buyers</h1>
-      <p className="mt-4 max-w-xl text-muted">A separate counter for the trade — same farms, same certification, business prices.</p>
+      <p className="mt-4 max-w-xl text-muted">A separate counter for the trade — the same pearls from our own farms, at business prices.</p>
       <BusinessCta />
       <dl className="mt-12 grid gap-8 sm:grid-cols-2">
         {POINTS.map(([t, d]) => (

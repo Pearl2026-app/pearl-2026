@@ -28,6 +28,11 @@ export const FARMING_FAQ: Array<{ question: string; answer: string }> = [
       'A Mother-of-Pearl nucleus is a shell-based nucleus used in our cultivation process. Following its introduction under our SOP, the mussel deposits nacre around it as the pearl develops.',
   },
   {
+    question: 'What kind of mussels do you use?',
+    answer:
+      'Our pearl-farming process uses selected mussels, including the Lamellidens marginalis and Lamellidens corrianus crossbred stock referenced in our cultivation specifications. Technical species details are shared subject to the latest SOP.',
+  },
+  {
     question: 'Are these natural pearls?',
     answer:
       'They are real, genuine pearls formed by living mussels, not imitation products. Since their development is initiated through pearl farming, the correct gemological term is “cultured pearls”. In gem terminology, “natural pearls” refers to pearls that form without human intervention.',
@@ -51,6 +56,11 @@ export const FARMING_FAQ: Array<{ question: string; answer: string }> = [
     question: 'How are the pearls selected for jewellery?',
     answer:
       'After harvest, pearls are assessed for characteristics such as size, shape, lustre, surface and colour. The selected pearls are then matched with designs that suit their individual appearance.',
+  },
+  {
+    question: 'Can I learn more about the farm behind my jewellery?',
+    answer:
+      'Where farm or batch records are available for a particular product, Sahyadri Pearls can share the relevant origin information. Ask us on WhatsApp or through the contact page with the piece you have in mind.',
   },
 ];
 

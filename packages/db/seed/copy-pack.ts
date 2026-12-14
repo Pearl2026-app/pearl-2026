@@ -1,0 +1,187 @@
+// Brings the live shop in line with the client's website copy pack (Sahyadri Pearls, "Pearl farming & website copy",
+// Dec 2026) and the corrected stock photos. Runs on every seed (demo and production) and is safe to repeat:
+//   - a content block or page is replaced only while it still holds the text the seed first wrote, so anything the
+//     owner has since edited in the admin is left alone;
+//   - a stock piece's photo is corrected, or the piece hidden, only while it is exactly as the first import left it.
+import type { Prisma, PrismaClient } from '@prisma/client';
+
+// Key order is not kept by the database (jsonb), so compare with sorted keys.
+const canon = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canon)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])]))
+      : v;
+const same = (a: unknown, b: unknown) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+
+/** [key, what the seed first wrote, what the copy pack says]. */
+const BLOCKS: Array<[string, unknown, unknown]> = [
+  [
+    'home.trust',
+    {
+      items: [
+        { icon: 'farm', title: 'Farm-traced', text: 'Every piece names the farm its pearls came from.' },
+        { icon: 'certificate', title: 'Certified', text: 'A certificate of authenticity with a QR code you can verify.' },
+        { icon: 'truck', title: 'Insured delivery', text: 'Insured, tracked delivery across India.' },
+        { icon: 'chat', title: 'Talk to us', text: 'Questions? Our team answers on WhatsApp.' },
+      ],
+    },
+    {
+      // Copy pack 05, "Short trust strip": only points the cultivation SOP supports (no blanket GIA claim).
+      items: [
+        { icon: 'farm', title: 'Grown by pearl farmers', text: 'We cultivate the pearls behind our collections.' },
+        { icon: 'clock', title: '2+ years in the making', text: 'Each pearl develops over a 2+ year cultivation cycle.' },
+        { icon: 'certificate', title: 'Mother-of-Pearl nucleus', text: 'Our cultivation method, under our SOPs.' },
+        { icon: 'truck', title: 'Insured delivery', text: 'Insured, tracked delivery across India.' },
+      ],
+    },
+  ],
+  [
+    'product.trust',
+    {
+      items: [
+        { icon: 'farm', title: 'Origin', text: 'Traced to its farm' },
+        { icon: 'certificate', title: 'Certified', text: 'QR-verifiable certificate' },
+        { icon: 'truck', title: 'Delivery', text: 'Insured, 3–5 working days' },
+      ],
+    },
+    {
+      items: [
+        { icon: 'farm', title: 'Origin', text: 'Cultivated by Sahyadri pearl farmers' },
+        { icon: 'clock', title: 'Grown with patience', text: '2+ year cultivation cycle' },
+        { icon: 'truck', title: 'Delivery', text: 'Insured, 3–5 working days' },
+      ],
+    },
+  ],
+  [
+    'footer.about',
+    {
+      body: 'Sahyadri Pearls brings farm-traced pearls from Maharashtra to your jewellery box.',
+      address: 'Prabhat Road, Erandwane, Pune 411004, Maharashtra',
+    },
+    {
+      body: 'We are pearl farmers. We cultivate genuine pearls within living mussels, each developing over 2+ years, and bring them into our jewellery.',
+      address: 'Prabhat Road, Erandwane, Pune 411004, Maharashtra',
+    },
+  ],
+  [
+    'home.story',
+    {
+      body: 'Every Sahyadri pearl is grown on a farm we can name, by people we know. We follow each pearl from the water to your hands.',
+      linkLabel: 'Visit our farms',
+      linkUrl: '/our-farm',
+      imageUrl: '/media/samples/farm-mulshi.svg',
+    },
+    {
+      body: 'We are pearl farmers. At Sahyadri Pearls, we cultivate genuine pearls within living mussels through our own farming process, with each pearl developing over 2+ years. From careful cultivation and harvest to pearl selection and jewellery design, we bring the story behind the pearl into every piece.',
+      linkLabel: 'Discover how we farm pearls',
+      linkUrl: '/our-farm',
+      imageUrl: '/media/samples/farm-mulshi.svg',
+    },
+  ],
+];
+
+const ABOUT = `## About Sahyadri Pearls
+
+### Our story
+
+**We are the farmers behind the pearls.**
+
+At Sahyadri Pearls, our story begins on the farm. We are pearl farmers as well as creators of pearl jewellery. The pearls featured in our collections are cultivated by us within living mussels through a carefully managed farming process. We do not simply source finished pearls; we are connected to the journey that helps create them.
+
+Our cultivation process uses selected mussels and a Mother-of-Pearl (MOP) nucleus as part of our approved method. Over a development cycle of 2+ years, the mussel gradually deposits layers of nacre around the nucleus, allowing a genuine pearl to develop. Throughout this journey, our team follows cultivation SOPs and gives attention to mussel care, farm management and monitoring.
+
+After harvest, each pearl is cleaned, assessed and selected for its individual character, including its shape, lustre, surface and size. The selected pearls then become part of jewellery designs created to bring out their natural beauty. From pearl farming to the finished piece, Sahyadri Pearls brings together cultivation, experience and craftsmanship.
+
+> **Our belief.** A pearl's story begins long before it is set in jewellery. We believe customers should know not only how a piece looks, but also where its pearl begins and the care that goes into cultivating it.
+
+### Why Sahyadri Pearls
+
+- **Pearl farmers:** we are directly involved in cultivating the pearls behind our collections.
+- **A patient process:** our cultivation cycle takes 2+ years, subject to the batch and cultivation conditions.
+- **A defined method:** selected mussels, a Mother-of-Pearl nucleus and documented cultivation SOPs guide our work.
+- **Pearl-led selection:** harvested pearls are assessed before being chosen for jewellery.
+- **Origin with transparency:** we aim to share accurate pearl, process and product details with every customer.
+
+[Discover how we farm pearls](/our-farm) · [Explore the collection](/collections/signature)
+
+**Address:** Prabhat Road, Erandwane, Pune 411004, Maharashtra`;
+
+/** [slug, what the seed first wrote, what the copy pack says]. */
+const PAGES: Array<[string, string, string]> = [
+  [
+    'about',
+    '## About Sahyadri Pearls\n\nWe are a Pune-based pearl jewellery house selling through our own team, partner vendors and city franchises.\n\n**Address:** Prabhat Road, Erandwane, Pune 411004, Maharashtra',
+    ABOUT,
+  ],
+  [
+    'our-story',
+    '## Our Story\n\nSahyadri Pearls began on the banks of the Mulshi reservoir, with a simple idea: every pearl should have a birthplace you can name.\n\nToday we work with farms in the Sahyadri hills and on the Konkan coast. We grade every pearl by hand, set it with local craftspeople, and send it to you with a certificate that traces it back to the water it grew in.',
+    ABOUT.replace('## About Sahyadri Pearls', '## Our Story'),
+  ],
+];
+
+export async function refreshCopyPack(prisma: PrismaClient): Promise<void> {
+  let n = 0;
+  for (const [key, before, after] of BLOCKS) {
+    const b = await prisma.contentBlock.findUnique({ where: { key } });
+    if (b && same(b.data, before)) {
+      await prisma.contentBlock.update({ where: { key }, data: { data: after as Prisma.InputJsonValue } });
+      n++;
+    }
+  }
+  for (const [slug, before, after] of PAGES) {
+    const page = await prisma.page.findUnique({ where: { slug }, include: { currentVersion: true } });
+    if (!page?.currentVersion || page.currentVersion.body !== before) continue;
+    const last = await prisma.pageVersion.findFirst({ where: { pageId: page.id }, orderBy: { version: 'desc' } });
+    const v = await prisma.pageVersion.create({ data: { pageId: page.id, version: (last?.version ?? 0) + 1, body: after } });
+    await prisma.page.update({ where: { id: page.id }, data: { currentVersionId: v.id } });
+    n++;
+  }
+  if (n) console.log(`Copy pack: ${n} block(s)/page(s) updated.`);
+}
+
+export interface StockFix {
+  sku: string;
+  name: string;
+  image: string | null;
+  /** The photo the first import gave this piece, when it differs from the sheet's own (or the piece is hidden). */
+  was?: string | null;
+  /** The sheet's only picture of this piece is a 3D drawing or an empty mount: kept out of the shop until it has a
+   *  real photograph. */
+  hide?: boolean;
+}
+
+/** Each stock piece gets the photo from its own row of the stock sheet; drawing-only pieces are unpublished. */
+export async function repairRealStock(prisma: PrismaClient, pieces: StockFix[]): Promise<void> {
+  const fixes = pieces.filter((p) => p.was !== undefined || p.hide);
+  if (!fixes.length) return;
+  const rows = await prisma.product.findMany({
+    where: { sku: { in: fixes.map((p) => p.sku) } },
+    select: { id: true, sku: true, status: true, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { id: true, url: true } } },
+  });
+  const bySku = new Map(rows.map((r) => [r.sku, r]));
+  const url = (f: string | null | undefined) => (f ? `/media/real/${f}` : null);
+  let photos = 0;
+  let hidden = 0;
+  for (const p of fixes) {
+    const row = bySku.get(p.sku);
+    if (!row) continue;
+    const main = row.images[0] ?? null;
+    // Untouched since the first import: still the photo (or no photo) that import gave it.
+    if ((main?.url ?? null) !== url(p.was)) continue;
+    if (p.image && url(p.image) !== url(p.was)) {
+      if (main) await prisma.productImage.update({ where: { id: main.id }, data: { url: url(p.image)! } });
+      else
+        await prisma.productImage.create({
+          data: { productId: row.id, url: url(p.image)!, kind: 'MAIN', alt: p.name, sortOrder: 0 },
+        });
+      photos++;
+    }
+    if (p.hide && row.status === 'PUBLISHED') {
+      await prisma.product.update({ where: { id: row.id }, data: { status: 'UNPUBLISHED' } });
+      hidden++;
+    }
+  }
+  if (photos || hidden) console.log(`Stock list: ${photos} photo(s) corrected, ${hidden} drawing-only piece(s) hidden.`);
+}

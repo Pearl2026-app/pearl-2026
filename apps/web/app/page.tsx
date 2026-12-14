@@ -146,6 +146,7 @@ export default async function HomePage() {
           of this file to bring back the ocean film. */}
       {USE_NACRE_HERO ? <NacreHero
           href={crownHref}
+          collectionHref={signature.length ? '/collections/signature' : '/jewellery'}
           finishes={crown?.finishes ?? null}
           turntableId={crown?.id}
           film={{
@@ -179,7 +180,7 @@ export default async function HomePage() {
 
       {loved.length > 0 && (
         <Container className="pt-14 lg:pt-20">
-          <CenterHeading title="The Signature Collection" sub="One of each of our own designs" />
+          <CenterHeading title="The Signature Collection" sub="Real pearls. Grown with patience. Crafted with care." />
           <ProductRail products={loved} />
           <div className="mt-9 text-center">
             <OutlineLink href={signature.length ? '/collections/signature' : '/jewellery'}>
@@ -218,7 +219,8 @@ export default async function HomePage() {
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
               Sahyadri Pearls is rooted in pearl farming. Our team cultivates genuine pearls within living mussels, cares for
-              each batch through a 2+ year development cycle, and selects the harvested pearls for our jewellery collections.
+              each batch through a 2+ year development cycle, and selects the harvested pearls for our jewellery collections. From the farm to the finished piece, we remain connected
+              to the story behind every pearl.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link

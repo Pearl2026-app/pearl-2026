@@ -40,6 +40,7 @@ const SHELL = { wide: { w: 1920, h: 1080, cx: 0.5, cy: 0.546 }, tall: { w: 1080,
 
 export function NacreHero({
   href,
+  collectionHref = '/collections/signature',
   surface,
   depth,
   film,
@@ -47,6 +48,8 @@ export function NacreHero({
   turntableId,
 }: {
   href: string;
+  /** The whole collection: the opening button and the shop card's second link. */
+  collectionHref?: string;
   /** Optional photos: the sea seen from above (16:9, plus 9:16 for phones), and the open water below. Without them
    *  both are drawn in CSS. With a surface photo the ring is placed on its centre object (a shell), as set in SHELL. */
   surface?: { wide: string; tall?: string };
@@ -463,8 +466,8 @@ export function NacreHero({
               <br />
               Crafted into jewellery.
             </p>
-            <Link className={`${s.pill} ${s.glass}`} href={href}>
-              Discover the ring <span className={s.arrow} aria-hidden="true">↗</span>
+            <Link className={`${s.pill} ${s.glass}`} href={collectionHref}>
+              Explore the collection <span className={s.arrow} aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>
@@ -480,6 +483,9 @@ export function NacreHero({
             We are pearl farmers. We cultivate genuine pearls within living mussels through our own farming process. Every
             piece begins long before it becomes jewellery.
           </p>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/our-farm">
+            Discover our pearl farms <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.left}`} data-win="0.46,0.51,0.60,0.65">
           <p className={s.eyebrow}>02 / The journey</p>
@@ -506,6 +512,9 @@ export function NacreHero({
               <strong>2+ years</strong>
             </div>
           </div>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/our-farm#process">
+            Explore pearl farming <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.left}`} data-win="0.66,0.70,0.77,0.81">
           <p className={s.eyebrow}>03 / The craft</p>
@@ -519,6 +528,9 @@ export function NacreHero({
             From selected mussels and a Mother-of-Pearl nucleus to careful cultivation and harvest, every stage follows our
             pearl-farming SOPs.
           </p>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/faq#pearl-farming">
+            Discover our process <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.right} ${s.shopCopy}`} data-win="0.86,0.92,1.01,1.02">
           <div className={`${s.card} ${s.glass}`}>
@@ -542,6 +554,9 @@ export function NacreHero({
             )}
             <Link className={s.add} href={sel ? `/product/${sel.slug}` : href}>
               Enquire about this ring <span className={s.arrow} aria-hidden="true">↗</span>
+            </Link>
+            <Link className={s.more} href={collectionHref}>
+              Explore the collection <span aria-hidden="true">→</span>
             </Link>
             <p className={s.caption}>
               {sel ? `${sel.sku}${sel.label ? ` · ${sel.label}` : ''}` : 'SP-JRP-01'} · Made to order · Insured delivery

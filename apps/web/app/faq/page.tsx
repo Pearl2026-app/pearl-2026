@@ -24,7 +24,7 @@ export default async function FaqPage() {
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'FAQ' }]} />
       <PageTitle title="Frequently asked questions" />
       {groups.map((g) => (
-        <section key={g} className="mb-10">
+        <section key={g} id={g === 'Pearl farming & authenticity' ? 'pearl-farming' : undefined} className="mb-10 scroll-mt-[calc(var(--header-h)+24px)]">
           <h2 className="eyebrow mb-3">{g}</h2>
           <div className="divide-y divide-line border-y border-line">
             {faqs.filter((f) => (f.group ?? 'General') === g).map((f) => (
