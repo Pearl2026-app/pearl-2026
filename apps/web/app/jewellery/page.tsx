@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { Catalogue, CatalogueSkeleton, type SearchParams } from '@/components/catalogue';
 import { StickyEditorial } from '@/components/editorial';
-import { CategoryShellRow } from '@/components/category-shells';
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { breadcrumbJsonLd, JsonLd, meta } from '@/lib/seo';
 import { get } from '@/lib/server-api';
@@ -40,7 +39,6 @@ export default async function JewelleryPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
           <PageTitle eyebrow="The collection" title="Jewellery" intro="Rings, earrings, necklaces and more, all in pearl." />
-          <CategoryShellRow />
           <Suspense fallback={<CatalogueSkeleton />}>
             <Catalogue searchParams={sp} fixed={{}} basePath="/jewellery" />
           </Suspense>

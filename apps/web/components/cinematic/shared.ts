@@ -196,7 +196,8 @@ export function gradientEnvironment(
       uniform vec3 top, mid, bottom, glow, glowDir; uniform float glowSize, glowStrength; varying vec3 vD;
       void main(){
         vec3 d = normalize(vD);
-        vec3 c = d.y > 0.0 ? mix(mid, top, pow(d.y, 0.7)) : mix(mid, bottom, pow(-d.y, 0.5));
+        // Soft transitions either side of the horizon (a hard band reads as a seam on glossy things like a pearl).
+        vec3 c = d.y > 0.0 ? mix(mid, top, smoothstep(0.0, 1.0, d.y)) : mix(mid, bottom, smoothstep(0.0, 0.9, -d.y));
         float g = smoothstep(glowSize, 1.0, dot(d, glowDir));
         c += glow * g * glowStrength;
         ${stops.extra ?? ''}

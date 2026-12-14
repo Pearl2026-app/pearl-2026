@@ -2,6 +2,7 @@
 // The home page's store layout: a banner at the top, a trust strip, category tiles, product rails and a few
 // plain banners. Clean and simple, like the big jewellery stores: ivory ground, navy type, gold accents.
 import Link from 'next/link';
+import { OYSTER } from './oyster';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ProductCard as Card } from '@/lib/types';
 import { ProductCard } from './product-card';
@@ -10,7 +11,7 @@ import { ProductCard } from './product-card';
 export function CenterHeading({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="mb-8 text-center lg:mb-10">
-      <h2 className="font-serif text-[28px] leading-tight text-ink lg:text-[36px]">{title}</h2>
+      <h2 className="font-serif text-[24px] leading-tight text-ink lg:text-[32px]">{title}</h2>
       {sub && <p className="font-sub mt-2 text-[16px] text-muted lg:text-[18px]">{sub}</p>}
       <span aria-hidden className="mx-auto mt-4 block h-px w-14 bg-gold" />
     </div>
@@ -21,7 +22,7 @@ export function OutlineLink({ href, children }: { href: string; children: ReactN
   return (
     <Link
       href={href}
-      className="lux-track inline-flex min-h-11 items-center border border-ink px-8 text-ink transition-colors hover:bg-ink hover:text-white"
+      className="lux-track inline-flex min-h-12 items-center border border-gold bg-gold px-9 !text-[#082b34] transition-colors hover:border-white hover:bg-white"
     >
       {children}
     </Link>
@@ -166,35 +167,7 @@ export function StoreHero({ slides }: { slides: StoreSlide[] }) {
   );
 }
 
-/** Tall picture tiles with the label on a bar at the bottom. */
-// The outline of an open scallop shell in a 200×200 box: a fan with a scalloped rim, ribs running down to the hinge,
-// and the two small "ears" at the hinge. Built once; every category tile shares it.
-const SHELL = (() => {
-  const cx = 100;
-  const cy = 118;
-  const rx = 94;
-  const ry = 108;
-  const n = 11;
-  const a0 = Math.PI * 1.13; // left end of the rim
-  const a1 = Math.PI * 1.87; // right end of the rim
-  const at = (a: number, k = 1) => [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k] as const;
-  const f = (v: number) => v.toFixed(1);
-  const [lx, ly] = at(a0);
-  let d = `M100 190 L84 192 Q78 184 80 176 Q34 152 ${f(lx)} ${f(ly)}`;
-  const ribs: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    const b = a0 + ((a1 - a0) * (i + 1)) / n;
-    const [qx, qy] = at((a + b) / 2, 1.075);
-    const [bx, by] = at(b);
-    d += ` Q${f(qx)} ${f(qy)} ${f(bx)} ${f(by)}`;
-    const [rx2, ry2] = at((a + b) / 2, 1.02);
-    ribs.push(`M100 180 L${f(rx2)} ${f(ry2)}`);
-  }
-  d += ' Q166 152 120 176 Q122 184 116 192 Z';
-  return { d, ribs: ribs.join(' ') };
-})();
-
+/** Category tiles as open oyster half-shells (components/oyster.ts), the piece resting in the nacre bowl. */
 export function CategoryTiles({
   tiles,
   compact = false,
@@ -228,40 +201,53 @@ export function CategoryTiles({
             className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[30%] sm:w-[22%]' : 'w-[58%] sm:w-[36%]'}`}
           >
             <Link href={t.href} className="shell-tile group block text-center">
-              <svg viewBox="0 0 200 200" className="shell-tile__shell block w-full" role="img" aria-label={t.label}>
+              <svg
+                viewBox={`0 0 ${OYSTER.w} ${OYSTER.h}`}
+                className="shell-tile__shell block w-full"
+                role="img"
+                aria-label={t.label}
+              >
                 <defs>
-                  <clipPath id={`${id}-clip`}>
-                    <path d={SHELL.d} />
-                  </clipPath>
-                  <radialGradient id={`${id}-nacre`} cx="50%" cy="58%" r="62%">
-                    <stop offset="0" stopColor="#fdfaf4" />
-                    <stop offset="0.55" stopColor="#f1e4d6" />
-                    <stop offset="0.85" stopColor="#e3c9bd" />
-                    <stop offset="1" stopColor="#d2aea3" />
+                  <radialGradient id={`${id}-lip`} cx="58%" cy="52%" r="62%">
+                    <stop offset="0.55" stopColor="#ece4d9" />
+                    <stop offset="0.82" stopColor="#c2b4a4" />
+                    <stop offset="1" stopColor="#7c6d5e" />
+                  </radialGradient>
+                  <radialGradient id={`${id}-nacre`} cx="54%" cy="48%" r="60%">
+                    <stop offset="0" stopColor="#fffaf3" />
+                    <stop offset="0.6" stopColor="#f4e8dd" />
+                    <stop offset="0.9" stopColor="#e4d3da" />
+                    <stop offset="1" stopColor="#cdbccc" />
                   </radialGradient>
                   <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stopColor="#bfe6ef" stopOpacity="0.35" />
                     <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
-                    <stop offset="0.8" stopColor="#f6c6d8" stopOpacity="0.3" />
+                    <stop offset="0.85" stopColor="#f6c6d8" stopOpacity="0.32" />
                   </linearGradient>
+                  <clipPath id={`${id}-clip`}>
+                    <path d={OYSTER.inner} />
+                  </clipPath>
                 </defs>
+                <path d={OYSTER.outer} fill={`url(#${id}-lip)`} />
+                {OYSTER.lines.map((d) => (
+                  <path key={d.length} d={d} fill="none" stroke="#6f6152" strokeOpacity="0.28" strokeWidth="1.2" />
+                ))}
+                <path d={OYSTER.inner} fill={`url(#${id}-nacre)`} stroke="#fff6ee" strokeOpacity="0.9" strokeWidth="1.6" />
                 <g clipPath={`url(#${id}-clip)`}>
-                  <rect width="200" height="200" fill={`url(#${id}-nacre)`} />
-                  <path d={SHELL.ribs} stroke="#b98f80" strokeOpacity="0.22" strokeWidth="2.2" fill="none" />
                   {t.image && (
                     <image
                       href={t.image}
-                      x="24"
-                      y="22"
-                      width="152"
-                      height="152"
-                      preserveAspectRatio="xMidYMid meet"
+                      x="22"
+                      y="14"
+                      width="160"
+                      height="148"
+                      preserveAspectRatio="xMidYMid slice"
                       className="shell-tile__img"
                     />
                   )}
-                  <rect width="200" height="200" fill={`url(#${id}-sheen)`} />
+                  <rect width={OYSTER.w} height={OYSTER.h} fill={`url(#${id}-sheen)`} />
                 </g>
-                <path d={SHELL.d} fill="none" stroke="#f6e6da" strokeOpacity="0.9" strokeWidth="2" />
+                <path d={OYSTER.outer} fill="none" stroke="#f3ebe2" strokeOpacity="0.7" strokeWidth="1.2" />
               </svg>
               <span className="mt-3 inline-flex items-center gap-2 text-ink">
                 <span className="lux-track text-[13px]">{t.label}</span>

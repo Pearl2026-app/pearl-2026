@@ -104,7 +104,7 @@ export function PearlJourney({ href }: { href: string }) {
 function Finale({ href, className = '' }: { href: string; className?: string }) {
   return (
     <div className={`px-6 text-center text-[#f7f3e9] ${className}`}>
-      <h2 className="font-serif text-[clamp(36px,5.4vw,84px)] leading-[1.0] tracking-[-0.01em]">
+      <h2 className="font-serif text-[clamp(28px,4.2vw,64px)] leading-[1.05]">
         Nature&rsquo;s Art. <span className="italic text-[#e9dcc0]">Timelessly Yours.</span>
       </h2>
       <Link

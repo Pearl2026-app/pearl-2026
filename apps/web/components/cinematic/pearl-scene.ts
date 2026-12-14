@@ -52,18 +52,19 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
 
   // Studio light, as for jewellery: a large soft key above left, a strip on the right, a faint warm fill.
   scene.environment = gradientEnvironment(renderer, {
-    top: '#5a979c',
-    mid: '#0b3a44',
-    bottom: '#04161b',
+    top: '#9cc9c6',
+    mid: '#2d6870',
+    bottom: '#0a2a31',
     glow: '#fff3e0',
     glowDir: new THREE.Vector3(-0.5, 0.75, 0.45),
     glowSize: 0.93,
     glowStrength: 5,
     extra: `c += vec3(2.6, 2.55, 2.45) * smoothstep(0.03, 0.0, max(abs(d.x - 0.75) - 0.08, abs(d.y - 0.15) - 0.5));
             c += vec3(1.1, 0.95, 0.8) * smoothstep(0.08, 0.0, max(abs(d.z + 0.8) - 0.3, abs(d.y - 0.3) - 0.2));
-            c += vec3(0.5, 0.55, 0.7) * smoothstep(0.1, 0.0, abs(d.y + 0.02) - 0.03);`,
+`,
   });
-  scene.environmentIntensity = 1;
+  // Less flat ambient light, so the key light models the pearl (lit side, soft shadow side, coloured edges).
+  scene.environmentIntensity = 0.55;
 
   // Backdrop: dark water with faint shafts from above, becoming a deep-navy studio sweep with a pool of light.
   const bgMat = new THREE.ShaderMaterial({
@@ -92,7 +93,7 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
   bg.visible = false;
   scene.add(bg);
 
-  const keyL = new THREE.SpotLight('#fff4e4', 30, 12, 0.4, 0.9, 2);
+  const keyL = new THREE.SpotLight('#fff4e4', 46, 12, 0.45, 0.9, 2);
   keyL.position.set(-2.2, 3.2, 3);
   const rim = new THREE.DirectionalLight('#a8e8e6', 1.4);
   rim.position.set(2.5, 1.5, -3);
@@ -108,20 +109,22 @@ export function createPearlScene(canvas: HTMLCanvasElement, opts: PearlOptions) 
   tex.normal.repeat.set(3, 1.5);
   tex.thickness.repeat.set(3, 1.5);
   const pearlMat = new THREE.MeshPhysicalMaterial({
-    color: '#eee6d9',
-    roughness: 0.07,
+    // A cream body with a rosé overtone: soft broad sheen under a crisp clear coat, and a thin-film orient that
+    // shows pink and green at the edges (a plain white ball reads as plastic).
+    color: '#f0e0d0',
+    roughness: 0.3,
     metalness: 0,
     clearcoat: 1,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.04,
     iridescence: 1,
-    iridescenceIOR: 1.5,
-    iridescenceThicknessRange: [320, 920],
+    iridescenceIOR: 1.9,
+    iridescenceThicknessRange: [300, 820],
     iridescenceThicknessMap: tex.thickness,
     normalMap: tex.normal,
     normalScale: new THREE.Vector2(0.12, 0.12),
-    sheen: 0.8,
-    sheenColor: new THREE.Color('#ffe1ea'),
-    sheenRoughness: 0.3,
+    sheen: 1,
+    sheenColor: new THREE.Color('#f2bccd'),
+    sheenRoughness: 0.45,
   });
   const pearl = new THREE.Mesh(new THREE.SphereGeometry(R, high ? 160 : 96, high ? 120 : 72), pearlMat);
   jewel.add(pearl);

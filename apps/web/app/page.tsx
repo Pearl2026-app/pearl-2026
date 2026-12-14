@@ -214,7 +214,7 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-col justify-center bg-ink px-6 py-12 text-white md:px-12 lg:px-20">
             <p className="lux-track text-[12px] text-gold">From our pearl farms</p>
-            <h2 className="mt-3 font-serif text-[34px] leading-tight lg:text-[48px]">
+            <h2 className="mt-3 font-serif text-[28px] leading-tight lg:text-[38px]">
               We grow the pearls behind our jewellery.
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">

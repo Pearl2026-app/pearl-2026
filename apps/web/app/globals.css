@@ -430,7 +430,7 @@ body:has(.uw) .site-footer img.bg-bg {
 }
 .shell-tile__img {
   mix-blend-mode: multiply;
-  transform-origin: 100px 96px;
+  transform-origin: 100px 86px;
   transition: transform var(--duration-hover) var(--ease-silk);
 }
 .shell-tile:hover .shell-tile__img { transform: scale(1.06); }
@@ -467,4 +467,11 @@ body::after {
 }
 @media (prefers-reduced-motion: reduce) {
   body::after { animation: none; }
+}
+
+/* Titles in capitals across the site (client's request, Dec 2026). */
+h1,
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }

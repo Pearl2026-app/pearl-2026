@@ -39,22 +39,15 @@ export function ProductCard({ p, priority }: { p: Card; priority?: boolean }) {
   return (
     <div className="group relative">
       <Link href={`/product/${slug}`} className="flex flex-col gap-3 focus-visible:outline-offset-4">
-        {/* A plain store card: the piece on ivory, a second view on hover, then the name and price. */}
+        {/* A plain store card: the piece on ivory (no second view or zoom on hover), then the name and price. */}
         <div className="nacre relative overflow-hidden rounded-md border border-line/60 transition-shadow duration-300 group-hover:shadow-[0_14px_30px_-18px_rgb(7_14_77/0.35)]">
           <PearlImage
             key={slug}
             image={image}
             alt={image?.alt ?? name}
             priority={priority}
-            className={`aspect-square w-full object-contain p-4 mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04] ${p.isSold && !f ? 'opacity-60' : ''}`}
+            className={`aspect-square w-full object-contain p-4 mix-blend-multiply ${p.isSold && !f ? 'opacity-60' : ''}`}
           />
-          {!f && p.images[1] && !p.isSold && (
-            <PearlImage
-              image={p.images[1]}
-              alt=""
-              className="absolute inset-0 aspect-square h-full w-full object-contain p-4 opacity-0 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-100"
-            />
-          )}
           {p.isSold && !f && <span className="lux-track absolute top-3 left-3 text-[10px] text-ink">Sold</span>}
           {!(p.isSold && !f) && p.isExclusive && (
             <span className="lux-track absolute top-3 left-3 text-[10px] text-gold">Exclusive</span>

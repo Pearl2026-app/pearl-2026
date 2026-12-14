@@ -111,7 +111,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 Exclusive designer piece
               </Link>
             )}
-            <h1 className="mt-2 font-serif text-4xl leading-tight lg:text-5xl">{p.name}</h1>
+            <h1 className="mt-2 font-serif text-[28px] leading-tight lg:text-[36px]">{p.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
               {p.rating.count > 0 && (
                 <a href="#reviews" className="flex items-center gap-1 hover:text-accent">
