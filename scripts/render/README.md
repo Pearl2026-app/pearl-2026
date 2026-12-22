@@ -1,6 +1,6 @@
 # Oyster frames for the home hero
 
-`oyster-scene.ts` is the three.js scene (procedural oyster half-shell + pearl, studio lighting) that produced
+`pearl-scene.ts` renders the hero pearl (apps/web/public/nacre/pearl, 800×800, one full turn); `oyster-scene.ts` (no longer used) produced
 `apps/web/public/nacre/oyster/000–119.webp` (960×800, transparent, one full 360° turn).
 
 To re-render after changing the scene (needs Chrome):

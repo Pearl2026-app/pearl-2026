@@ -1,4 +1,5 @@
 'use client';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -284,7 +285,10 @@ export function Header() {
             </div>
           </form>
         )}
-        {menu && (
+        {/* Portalled to <body>: the header's backdrop blur makes it the containing block for fixed children,
+            which squeezed the drawer into the header bar on phones. */}
+        {menu &&
+          createPortal(
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button
               className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
@@ -328,8 +332,9 @@ export function Header() {
                 <LocationPicker compact />
               </div>
             </div>
-          </div>
-        )}
+          </div>,
+            document.body,
+          )}
       </header>
       <CartDrawer />
     </>

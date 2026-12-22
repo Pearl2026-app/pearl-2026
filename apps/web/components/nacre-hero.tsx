@@ -1,16 +1,16 @@
 'use client';
 // Home hero in the NACRE style, as a five-chapter scroll journey: the opening film on a sunlit sea, a dive below the
-// surface, three chapters while a pearl in its oyster shell turns a full 360° in open water, then the "Grown by us"
-// card. The pearl and shell are drawn frame by frame from /public/nacre/oyster (120 pre-rendered stills with a
-// transparent background; source scene in .oys/scene.ts), so no 3D runs in the browser. Reduced motion: still frame.
+// surface, three chapters while a single pearl turns a full 360° in open water, then the "Grown by us" card. The
+// pearl is drawn frame by frame from /public/nacre/pearl (120 pre-rendered stills with a transparent background;
+// scene in scripts/render/pearl-scene.ts), so no 3D runs in the browser. Reduced motion: still frame.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import s from './nacre-hero.module.css';
 
 const FRAMES = 120;
-const src = (i: number) => `/nacre/oyster/${String(i).padStart(3, '0')}.webp`;
-/** Height / width of the oyster stills. */
-const ASPECT = 800 / 960;
+const src = (i: number) => `/nacre/pearl/${String(i).padStart(3, '0')}.webp`;
+/** Height / width of the pearl stills. */
+const ASPECT = 1;
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -189,7 +189,7 @@ export function NacreHero({
       H = st.clientHeight;
       wide = W / H >= 0.9;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const base = wide ? Math.min(W * 0.56, (H * 0.86) / ASPECT) : W * 1.1;
+      const base = wide ? Math.min(W * 0.34, (H * 0.66) / ASPECT) : W * 0.78;
       cv.style.width = `${base}px`;
       cv.style.height = `${base * ASPECT}px`;
       cv.width = Math.round(base * dpr);
@@ -275,7 +275,7 @@ export function NacreHero({
       if (dots.current) dots.current.style.opacity = keep;
       mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
-      // Pearl in its shell: rises into open water → drifts with the chapters → beside the closing card.
+      // The pearl: rises into open water → drifts with the chapters → beside the closing card.
       const side = wide
         ? lerp(0, -0.14, span(p, 0.25, 0.32)) +
           lerp(0, 0.3, span(p, 0.45, 0.52)) -
@@ -433,22 +433,23 @@ export function NacreHero({
           ref={ring}
           className={s.ring}
           role="img"
-          aria-label="A cultured pearl resting in an open oyster shell, turning slowly"
+          aria-label="A cultured pearl, turning slowly"
         />
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
         <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win={film ? '0,0,0.03,0.08' : '0,0,0.10,0.17'}>
-          <p className={s.eyebrow}>Born of the sea</p>
+          {/* Copy pack: the primary brand line leads the homepage, with the pack's own title beneath. */}
+          <p className={s.eyebrow}>From our pearl farms to your jewellery</p>
           <h1 id="hero-title" className={s.title}>
-            An ocean,
+            Grown by pearl farmers.
             <br />
-            held <em>close.</em>
+            <em>Crafted into jewellery.</em>
           </h1>
           <div className={s.bottom}>
             <p className={s.intro}>
-              Grown by pearl farmers.
+              Pearls grown by us.
               <br />
-              Crafted into jewellery.
+              Jewellery made to be yours.
             </p>
             <Link className={`${s.pill} ${s.glass}`} href={collectionHref}>
               Explore the collection <span className={s.arrow} aria-hidden="true">↗</span>
