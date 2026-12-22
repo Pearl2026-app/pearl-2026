@@ -144,6 +144,12 @@ export async function refreshCopyPack(prisma: PrismaClient): Promise<void> {
 export interface StockFix {
   sku: string;
   name: string;
+  category?: string;
+  design?: string | null;
+  pearlMm?: number | null;
+  netwt?: number | null;
+  grwt?: number | null;
+  purity?: number | null;
   image: string | null;
   /** The photo the first import gave this piece, when it differs from the sheet's own (or the piece is hidden). */
   was?: string | null;
@@ -152,8 +158,42 @@ export interface StockFix {
   hide?: boolean;
 }
 
+/** What the first import wrote as a stock piece's description (an internal register note). */
+export function stockRegisterNote(p: StockFix): string {
+  return `From our ready stock register (${p.sku.replace('SPF-', '')}${p.design ? `, design ${p.design}` : ''}). 92.5 sterling silver with a cultured pearl${p.pearlMm ? ` of ${p.pearlMm} mm` : ''}.`;
+}
+
+/** Customer-facing description of a stock piece, from the stock sheet's own figures only. */
+export function stockDescription(p: StockFix): string {
+  const metal = `${p.purity ?? 92.5} sterling silver`;
+  const pearl = p.pearlMm ? `${p.pearlMm} mm genuine cultured pearl` : 'genuine cultured pearl';
+  const what =
+    p.category === 'earrings'
+      ? `A pair of earrings in ${metal}, each set with a ${pearl}.`
+      : p.category === 'rings'
+        ? `A ring in ${metal}, set with a ${pearl}.`
+        : `A piece in ${metal}, set with a ${pearl}.`;
+  const weight = p.netwt ? ` Metal weight ${p.netwt} g${p.grwt ? ` (${p.grwt} g with the pearl)` : ''}.` : '';
+  return `${what} Pearls form inside living mussels, so every pearl has its own lustre, shape and surface.${weight} Ready stock: one piece, dispatched with insured delivery.${p.design ? ` Design ${p.design}.` : ''}`;
+}
+
 /** Each stock piece gets the photo from its own row of the stock sheet; drawing-only pieces are unpublished. */
 export async function repairRealStock(prisma: PrismaClient, pieces: StockFix[]): Promise<void> {
+  // Register notes shown as descriptions become customer copy (only where still the import's own text).
+  let texts = 0;
+  for (let i = 0; i < pieces.length; i += 200) {
+    const batch = pieces.slice(i, i + 200);
+    const rows = await prisma.product.findMany({ where: { sku: { in: batch.map((p) => p.sku) } }, select: { id: true, sku: true, description: true } });
+    const bySku = new Map(batch.map((p) => [p.sku, p]));
+    for (const r of rows) {
+      const p = bySku.get(r.sku)!;
+      if (r.description === stockRegisterNote(p)) {
+        await prisma.product.update({ where: { id: r.id }, data: { description: stockDescription(p) } });
+        texts++;
+      }
+    }
+  }
+  if (texts) console.log(`Stock list: ${texts} description(s) rewritten for customers.`);
   const fixes = pieces.filter((p) => p.was !== undefined || p.hide);
   if (!fixes.length) return;
   const rows = await prisma.product.findMany({

@@ -260,12 +260,12 @@ export class CheckoutController {
     return this.payments.sandboxComplete(id, dto.outcome);
   }
 
-  /** Checkout callback from the payment window. Shows "processing"; only the webhook marks an order paid. */
+  /** Checkout callback from the payment window: verified, then confirmed with the gateway server to server. */
   @Public()
   @Post('payments/verify')
   @HttpCode(200)
   verify(@Body(new ZodValidationPipe(z.object({ orderId: z.string(), paymentId: z.string(), signature: z.string() }))) dto: { orderId: string; paymentId: string; signature: string }) {
-    return { valid: this.payments.verifyClient(dto.orderId, dto.paymentId, dto.signature) };
+    return this.payments.verifyClient(dto.orderId, dto.paymentId, dto.signature);
   }
 
   /** Confirmation and tracking for anyone with the signed link (guests included). */

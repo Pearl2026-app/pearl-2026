@@ -107,9 +107,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             )}
             {p.isExclusive && (
-              <Link href="/jewellery?exclusive=1" className="lux-track mt-3 block w-fit border border-gold px-3 py-1 text-[11px] text-gold">
-                Exclusive designer piece
-              </Link>
+              <span className="lux-track mt-3 block w-fit border border-gold px-3 py-1 text-[11px] text-gold">Exclusive designer piece</span>
             )}
             <h1 className="mt-2 font-serif text-[28px] leading-tight lg:text-[36px]">{p.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">

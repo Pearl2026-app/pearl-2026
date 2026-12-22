@@ -99,7 +99,6 @@ export default async function HomePage() {
   });
   const loved = oneEach.slice(0, 10);
   const crown = signature.find((p) => p.sku === 'SP-JRP-01-1');
-  const crownHref = crown ? `/product/${crown.slug}` : '/collections/signature';
   if (signature.length && img(crown ?? ring))
     categoryTiles.push({
       label: 'Signature Collection',
@@ -142,16 +141,14 @@ export default async function HomePage() {
     <>
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
-      {/* NACRE-style hero: the signature ring turning in the sea as you scroll. Set USE_NACRE_HERO to false at the top
-          of this file to bring back the ocean film. */}
+      {/* NACRE-style hero: the closed shell on the water, a dive, then a pearl in its oyster turning 360° as you
+          scroll. The opening film stops before the old ring reveal (frames 0–16); replace public/nacre/film(-wide)
+          with the new pearl-in-oyster films when they arrive and set the counts. */}
       {USE_NACRE_HERO ? <NacreHero
-          href={crownHref}
           collectionHref={signature.length ? '/collections/signature' : '/jewellery'}
-          finishes={crown?.finishes ?? null}
-          turntableId={crown?.id}
           film={{
-            tall: { dir: '/nacre/film', count: 120, w: 720, h: 1130 },
-            wide: { dir: '/nacre/film-wide', count: 120, w: 1074, h: 604 },
+            tall: { dir: '/nacre/film', count: 17, w: 720, h: 1130 },
+            wide: { dir: '/nacre/film-wide', count: 17, w: 1074, h: 604 },
           }}
           depth="/nacre/photos/depth.webp"
         /> : <OceanExperience piece={piece} />}

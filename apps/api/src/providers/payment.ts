@@ -94,7 +94,7 @@ export class RazorpayProvider implements PaymentProvider {
 
   parseWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): PaymentWebhookEvent {
     const sig = header(headers, 'x-razorpay-signature');
-    if (!sig || !safeEqualHex(hmacHex(this.webhookSecret, rawBody), sig)) throw new InvalidSignatureError();
+    if (!this.webhookSecret || !sig || !safeEqualHex(hmacHex(this.webhookSecret, rawBody), sig)) throw new InvalidSignatureError();
     const evt = parseRazorpayStyle(rawBody);
     const id = header(headers, 'x-razorpay-event-id');
     return id ? { ...evt, eventId: id } : evt;
@@ -102,6 +102,23 @@ export class RazorpayProvider implements PaymentProvider {
 
   verifyClientSignature(orderId: string, paymentId: string, signature: string): boolean {
     return safeEqualHex(hmacHex(this.keySecret, `${orderId}|${paymentId}`), signature);
+  }
+
+  async confirmPayment(paymentId: string) {
+    const url = `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`;
+    let res = await this.fetchFn(url, { headers: { Authorization: this.auth() } });
+    if (!res.ok) throw new Error(`Razorpay payment lookup failed: ${res.status} ${await res.text()}`);
+    let p = (await res.json()) as { id: string; order_id?: string | null; status: string; amount: number };
+    if (p.status === 'authorized') {
+      // Accounts without auto-capture: capture the exact authorised amount.
+      res = await this.fetchFn(`${url}/capture`, {
+        method: 'POST',
+        headers: { Authorization: this.auth(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: p.amount, currency: 'INR' }),
+      });
+      if (res.ok) p = (await res.json()) as typeof p;
+    }
+    return { providerOrderId: p.order_id ?? null, status: p.status, amountPaise: p.amount, raw: p };
   }
 
   async refund(paymentId: string, amountPaise: number, notes?: Record<string, string>) {

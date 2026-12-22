@@ -1,17 +1,16 @@
 'use client';
-// Home hero in the NACRE style, as a five-chapter scroll journey: the signature ring resting on a sunlit sea, a dive
-// below the surface, three chapters while the ring turns and drifts in open water, then the shop card beside the ring
-// (tinted to the chosen gold). The sea is drawn in CSS; pass `surface` / `depth` photos to use real imagery instead. The ring is drawn frame
-// by frame from /public/nacre/ring (120 turntable stills, background removed). Reduced motion: the first chapter only.
+// Home hero in the NACRE style, as a five-chapter scroll journey: the opening film on a sunlit sea, a dive below the
+// surface, three chapters while a pearl in its oyster shell turns a full 360° in open water, then the "Grown by us"
+// card. The pearl and shell are drawn frame by frame from /public/nacre/oyster (120 pre-rendered stills with a
+// transparent background; source scene in .oys/scene.ts), so no 3D runs in the browser. Reduced motion: still frame.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatINR } from '@sahyadri/shared';
-import type { FinishOption } from '@/lib/types';
-import { finishShort } from './finish-swatches';
 import s from './nacre-hero.module.css';
 
 const FRAMES = 120;
-const src = (i: number) => `/nacre/ring/${String(i).padStart(3, '0')}.webp`;
+const src = (i: number) => `/nacre/oyster/${String(i).padStart(3, '0')}.webp`;
+/** Height / width of the oyster stills. */
+const ASPECT = 800 / 960;
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -19,19 +18,13 @@ const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 
 type FilmSrc = { dir: string; count: number; w: number; h: number };
 const FILM_END = 0.3;
-// With an opening film the hero is 1.6 screens of film, then 2 screens for the ring's chapters. The timeline below is
-// written on one 0–1 scale (film 0–0.3, ring 0.3–1); toP/fromP map the scroll onto it.
-const FILM_SCREENS = 1.62;
+// With an opening film the hero is 1 screen of film, then 2 screens for the pearl's chapters. The timeline below is
+// written on one 0–1 scale (film 0–0.3, chapters 0.3–1); toP/fromP map the scroll onto it.
+const FILM_SCREENS = 1;
 const RING_SCREENS = 2;
 const SPLIT = FILM_SCREENS / (FILM_SCREENS + RING_SCREENS);
 const toP = (raw: number) => (raw < SPLIT ? (raw / SPLIT) * FILM_END : FILM_END + ((raw - SPLIT) / (1 - SPLIT)) * (1 - FILM_END));
 const fromP = (p: number) => (p < FILM_END ? (p / FILM_END) * SPLIT : SPLIT + ((p - FILM_END) / (1 - FILM_END)) * (1 - SPLIT));
-// The turntable stills are the yellow-gold ring; rose and white are shown by tinting them.
-const TINT: Record<string, string> = {
-  yellow: '',
-  rose: 'sepia(0.3) saturate(1.35) hue-rotate(-20deg) brightness(1.02)',
-  white: 'saturate(0.06) brightness(1.1) contrast(1.04)',
-};
 
 const LABELS = ['Scroll to discover', 'The origin', 'The journey', 'The craft', 'Made to be yours'];
 const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
@@ -39,15 +32,11 @@ const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
 const SHELL = { wide: { w: 1920, h: 1080, cx: 0.5, cy: 0.546 }, tall: { w: 1080, h: 1920, cx: 0.5, cy: 0.495 } };
 
 export function NacreHero({
-  href,
   collectionHref = '/collections/signature',
   surface,
   depth,
   film,
-  finishes,
-  turntableId,
 }: {
-  href: string;
   /** The whole collection: the opening button and the shop card's second link. */
   collectionHref?: string;
   /** Optional photos: the sea seen from above (16:9, plus 9:16 for phones), and the open water below. Without them
@@ -59,9 +48,6 @@ export function NacreHero({
    *  sits in the middle over a soft fill. While the film plays the site header is hidden and the hero covers the top
    *  of the page; the header comes back when the film is done. */
   film?: { tall: FilmSrc; wide?: FilmSrc };
-  /** The ring's finishes (each its own product) for the shop card; the turning ring is the `turntableId` one. */
-  finishes?: FinishOption[] | null;
-  turntableId?: string;
 }) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -78,10 +64,6 @@ export function NacreHero({
   const dots = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   // The finish chosen in the shop card: its own product, photo, SKU and price.
-  const [finishId, setFinishId] = useState(turntableId ?? finishes?.[0]?.id ?? '');
-  const sel = finishes?.find((f) => f.id === finishId) ?? null;
-  const tone = (sel?.label ?? '').toLowerCase();
-  const tint = TINT[tone.includes('rose') ? 'rose' : tone.includes('white') ? 'white' : 'yellow'];
   const onShell = Boolean(surface) && !film;
   const filmKey = film ? JSON.stringify(film) : '';
 
@@ -207,11 +189,11 @@ export function NacreHero({
       H = st.clientHeight;
       wide = W / H >= 0.9;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const base = wide ? Math.min(W * 0.36, H * 0.78) : W * 0.95;
+      const base = wide ? Math.min(W * 0.56, (H * 0.86) / ASPECT) : W * 1.1;
       cv.style.width = `${base}px`;
-      cv.style.height = `${(base * 880) / 720}px`;
+      cv.style.height = `${base * ASPECT}px`;
       cv.width = Math.round(base * dpr);
-      cv.height = Math.round(((base * 880) / 720) * dpr);
+      cv.height = Math.round(base * ASPECT * dpr);
       mc.width = W;
       mc.height = H;
       if (fc) {
@@ -293,7 +275,7 @@ export function NacreHero({
       if (dots.current) dots.current.style.opacity = keep;
       mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
-      // Ring: on the surface → rises into open water → drifts with the chapters → beside the shop card.
+      // Pearl in its shell: rises into open water → drifts with the chapters → beside the closing card.
       const side = wide
         ? lerp(0, -0.14, span(p, 0.25, 0.32)) +
           lerp(0, 0.3, span(p, 0.45, 0.52)) -
@@ -319,9 +301,12 @@ export function NacreHero({
       }
       const bob = still ? 0 : Math.sin(t / 1400) * 6 * span(p, 0.2, 0.3);
       if (filmCount) scale = Math.max(scale, lerp(1, 0.78, span(p, 0.26, 0.36)));
-      cv.style.opacity = filmCount ? String(span(p, 0.26, 0.33)) : '1';
+      // Phones: the journey copy runs down the middle of the screen, so the shell steps back behind it.
+      const behind = wide ? 0 : 0.7 * span(p, 0.42, 0.47) * (1 - span(p, 0.64, 0.69));
+      cv.style.opacity = String((filmCount ? span(p, 0.26, 0.33) : 1) * (1 - behind));
       cv.style.transform = `translate3d(${x - cv.offsetWidth / 2}px, ${y - cv.offsetHeight / 2 + bob}px, 0) scale(${scale})`;
-      draw(Math.round(((p * 2) % 1) * (FRAMES - 1)));
+      // A full 360° turn: driven by the scroll, and turning slowly on its own between scrolls.
+      draw(Math.round((((p * 1.5 + (still ? 0 : t / 14000)) % 1) + 1) % 1 * (FRAMES - 1)));
 
       // Chapter copy.
       for (const c of copies) {
@@ -447,9 +432,8 @@ export function NacreHero({
         <canvas
           ref={ring}
           className={s.ring}
-          style={tint ? { filter: `${tint} drop-shadow(0 22px 30px rgb(5 25 30 / 0.4))` } : undefined}
           role="img"
-          aria-label={`Pearl ring in ${sel?.label?.toLowerCase() ?? 'yellow gold'}`}
+          aria-label="A cultured pearl resting in an open oyster shell, turning slowly"
         />
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
@@ -534,34 +518,19 @@ export function NacreHero({
         </div>
         <div className={`${s.copy} ${s.right} ${s.shopCopy}`} data-win="0.86,0.92,1.01,1.02">
           <div className={`${s.card} ${s.glass}`}>
-            <p className={s.eyebrow}>Grown by us · Made to be yours</p>
-            <h2 className={s.cardTitle}>Pearl crown ring</h2>
-            <p className={s.text}>Cultured pearl in an open gold crown, made to order in your ring size.</p>
-            <div className={s.price}>
-              <span>{finishes && finishes.length > 1 ? 'Choose your gold' : 'Price'}</span>
-              <strong>
-                {!sel || sel.priceOnRequest || sel.pricePaise == null ? 'On request' : formatINR(sel.pricePaise)}
-              </strong>
-            </div>
-            {finishes && finishes.length > 1 && (
-              <div className={s.finishes} role="group" aria-label="Gold finish">
-                {finishes.map((f) => (
-                  <button key={f.id} type="button" aria-pressed={f.id === finishId} onClick={() => setFinishId(f.id)}>
-                    {finishShort(f.label)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <Link className={s.add} href={sel ? `/product/${sel.slug}` : href}>
-              Enquire about this ring <span className={s.arrow} aria-hidden="true">↗</span>
-            </Link>
-            <Link className={s.more} href={collectionHref}>
-              Explore the collection <span aria-hidden="true">→</span>
-            </Link>
-            <p className={s.caption}>
-              {sel ? `${sel.sku}${sel.label ? ` · ${sel.label}` : ''}` : 'SP-JRP-01'} · Made to order · Insured delivery
-              across India
+            <p className={s.eyebrow}>04 / From farm to jewellery</p>
+            <h2 className={s.cardTitle}>Grown by us. Made to be yours.</h2>
+            <p className={s.text}>
+              Our journey begins in our pearl farms and continues through careful pearl selection and considered jewellery
+              design. A genuine pearl, with a story that starts with us.
             </p>
+            <Link className={s.add} href={collectionHref}>
+              Explore the collection <span className={s.arrow} aria-hidden="true">↗</span>
+            </Link>
+            <Link className={s.more} href="/our-farm">
+              Discover our pearl farms <span aria-hidden="true">→</span>
+            </Link>
+            <p className={s.caption}>Genuine cultured pearls · 2+ years in the making · Insured delivery across India</p>
           </div>
         </div>
 

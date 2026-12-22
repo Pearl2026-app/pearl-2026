@@ -43,3 +43,23 @@ or S3 settings say otherwise.
 
 `/` (shop), `/admin` (sign-in), `/api/v1/site` (JSON), `/pearl-stories/the-farm`. Tested locally on 11 Nov 2026:
 all four answer 200 from the one app.
+
+## Razorpay in test mode (demo store)
+
+The demo store (`DEMO_MODE=true`) runs the real Razorpay checkout when it is given Razorpay **test** keys; live keys
+are refused at start-up, so no real money can move.
+
+1. Razorpay Dashboard → switch to **Test mode** → Account & Settings → API keys → Generate test key.
+2. In hPanel → the Node.js app → Environment variables, add:
+   - `PAYMENT_PROVIDER=razorpay`
+   - `RAZORPAY_KEY_ID=rzp_test_…`
+   - `RAZORPAY_KEY_SECRET=…` (server only; never put it in a `NEXT_PUBLIC_` variable)
+   - optional `RAZORPAY_WEBHOOK_SECRET=…`, with a test-mode webhook to
+     `https://<site>/api/v1/payments/webhook` for `payment.captured`, `payment.failed`, `refund.processed`.
+3. Redeploy. Pay with Razorpay's test methods (e.g. UPI `success@razorpay` / `failure@razorpay`, or a test card from
+   Razorpay's docs).
+
+How an order becomes paid: the browser's checkout callback is signature-checked on the server, then the payment is
+looked up on Razorpay (captured if only authorised) and must match the order and amount; the webhook does the same
+independently, and whichever arrives first confirms the order. A closed or failed payment leaves the order waiting,
+with **Complete payment** on its confirmation page while the piece is held.

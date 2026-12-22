@@ -14,7 +14,7 @@ import { productSvg, sceneSvg } from './art';
 import { copyRealPhotos, photo, SAMPLE_BANNER_ART, SAMPLE_PHOTOS, SAMPLE_PRODUCTS, sampleSlug } from './samples';
 import realStock from './real-stock.json';
 import { importClientCollection } from './collection';
-import { refreshCopyPack, repairRealStock } from './copy-pack';
+import { refreshCopyPack, repairRealStock, stockDescription } from './copy-pack';
 
 const prisma = new PrismaClient();
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Sahyadri@2026';
@@ -1734,7 +1734,7 @@ async function doImportRealStock() {
       sku: p.sku,
       name: p.name,
       slug: p.slug,
-      description: `From our ready stock register (${p.sku.replace('SPF-', '')}${p.design ? `, design ${p.design}` : ''}). 92.5 sterling silver with a cultured pearl${p.pearlMm ? ` of ${p.pearlMm} mm` : ''}.`,
+      description: stockDescription(p),
       status: p.hide ? ('UNPUBLISHED' as const) : ('PUBLISHED' as const),
       publishedAt: now,
       categoryId: cats.get(p.category)!,

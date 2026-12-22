@@ -15,8 +15,11 @@ export function buildProviders() {
   const warn = (m: string) => c.NODE_ENV !== 'test' && log.warn(m);
 
   let payment;
-  if (c.PAYMENT_PROVIDER === 'razorpay' && c.RAZORPAY_KEY_ID && c.RAZORPAY_KEY_SECRET && c.RAZORPAY_WEBHOOK_SECRET) {
-    payment = new RazorpayProvider(c.RAZORPAY_KEY_ID, c.RAZORPAY_KEY_SECRET, c.RAZORPAY_WEBHOOK_SECRET);
+  if (c.PAYMENT_PROVIDER === 'razorpay' && c.RAZORPAY_KEY_ID && c.RAZORPAY_KEY_SECRET) {
+    // Without a webhook secret, webhooks are refused and orders are confirmed by the verified checkout callback
+    // (server-side lookup on Razorpay); set RAZORPAY_WEBHOOK_SECRET as well for payments whose window was closed.
+    if (!c.RAZORPAY_WEBHOOK_SECRET) warn('RAZORPAY_WEBHOOK_SECRET not set: Razorpay webhooks are refused; checkout callbacks still confirm orders.');
+    payment = new RazorpayProvider(c.RAZORPAY_KEY_ID, c.RAZORPAY_KEY_SECRET, c.RAZORPAY_WEBHOOK_SECRET ?? '');
   } else {
     if (c.PAYMENT_PROVIDER === 'razorpay')
       warn(c.NODE_ENV === 'production' ? 'Razorpay keys missing: online payment is off; customers can pay cash on delivery.' : 'Razorpay keys missing: using the sandbox payment provider.');

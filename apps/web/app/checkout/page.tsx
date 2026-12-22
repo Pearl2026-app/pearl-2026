@@ -10,26 +10,11 @@ import { useSite } from '@/components/site-context';
 import { TotalsTable } from '@/components/totals';
 import { Container } from '@/components/ui';
 import { api, ApiError, errorText } from '@/lib/api';
+import { payWithRazorpay } from '@/lib/razorpay';
 import { attribution } from '@/lib/enquiry';
 import type { CartView } from '@/lib/types-commerce';
 
 interface Address { id: string; label: string | null; name: string; phone: string; line1: string; line2: string | null; landmark: string | null; area: string | null; cityName: string; state: string; pincode: string; cityId: string | null; isDefault: boolean }
-
-declare global {
-  interface Window {
-    Razorpay?: new (opts: Record<string, unknown>) => { open: () => void; on: (e: string, cb: (r: unknown) => void) => void };
-  }
-}
-
-const loadRazorpay = () =>
-  new Promise<void>((resolve, reject) => {
-    if (window.Razorpay) return resolve();
-    const s = document.createElement('script');
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error('Could not load the payment window.'));
-    document.body.appendChild(s);
-  });
 
 const EMPTY = { name: '', phone: '', line1: '', line2: '', landmark: '', area: '', cityName: '', state: 'Maharashtra', pincode: '' };
 
@@ -134,23 +119,8 @@ export default function CheckoutPage() {
       rememberOrder(r.order.number, r.order.token);
       if (!r.payment) return router.push(done);
       if (r.payment.mode === 'sandbox') return router.push(`/pay/sandbox?po=${r.payment.orderId}&n=${encodeURIComponent(r.order.number)}&t=${r.order.token}&a=${r.order.totalPaise}`);
-      await loadRazorpay();
-      const rzp = new window.Razorpay!({
-        key: r.payment.key,
-        order_id: r.payment.orderId,
-        amount: r.payment.amount,
-        currency: 'INR',
-        name: 'Sahyadri Pearls',
-        description: `Order ${r.order.number}`,
-        prefill: r.payment.prefill,
-        theme: { color: '#070E4D' },
-        handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-          await api('/payments/verify', { method: 'POST', json: { orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature } }).catch(() => undefined);
-          router.push(done);
-        },
-        modal: { ondismiss: () => router.push(done) },
-      });
-      rzp.open();
+      // Closed window or failed payment: the confirmation page offers "Complete payment".
+      await payWithRazorpay({ key: r.payment.key, orderId: r.payment.orderId, amount: r.payment.amount, prefill: r.payment.prefill, orderNumber: r.order.number }, () => router.push(done));
     } catch (e) {
       if (e instanceof ApiError && e.fields) {
         const f: Record<string, string> = {};

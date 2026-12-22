@@ -133,8 +133,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   if (c.DEMO_MODE) {
     // A demo must never reach real money or real people: refuse to start with live payment or messaging keys.
-    const live = (['RAZORPAY_KEY_SECRET', 'SMS_API_KEY', 'WHATSAPP_API_TOKEN', 'FCM_PRIVATE_KEY'] as const).filter((k) => (c as Record<string, unknown>)[k]);
-    if (live.length || c.PAYMENT_PROVIDER !== 'sandbox') throw new Error(`DEMO_MODE cannot run with live services (${[...live, ...(c.PAYMENT_PROVIDER !== 'sandbox' ? ['PAYMENT_PROVIDER'] : [])].join(', ')}). Remove them or turn DEMO_MODE off.`);
+    // Razorpay TEST keys (rzp_test_…) are allowed: test mode moves no money, and lets the demo run the real checkout.
+    const razorpayTest = c.PAYMENT_PROVIDER === 'razorpay' && !!c.RAZORPAY_KEY_ID?.startsWith('rzp_test_');
+    const live = (['RAZORPAY_KEY_SECRET', 'SMS_API_KEY', 'WHATSAPP_API_TOKEN', 'FCM_PRIVATE_KEY'] as const)
+      .filter((k) => !(razorpayTest && k === 'RAZORPAY_KEY_SECRET'))
+      .filter((k) => (c as Record<string, unknown>)[k]);
+    const badProvider = c.PAYMENT_PROVIDER !== 'sandbox' && !razorpayTest;
+    if (live.length || badProvider) throw new Error(`DEMO_MODE cannot run with live services (${[...live, ...(badProvider ? ['PAYMENT_PROVIDER'] : [])].join(', ')}). Remove them, use Razorpay test keys (rzp_test_…), or turn DEMO_MODE off.`);
   }
   // On Vercel Functions (no container): VERCEL is set by the platform; SP_CONTAINER marks a container build.
   const serverless = process.env.VERCEL === '1' && !process.env.SP_CONTAINER;

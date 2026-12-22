@@ -30,6 +30,9 @@ export interface PaymentProvider {
   /** Verify the client-side checkout callback (UX only; never marks an order paid). */
   verifyClientSignature(providerOrderId: string, providerPaymentId: string, signature: string): boolean;
   refund(providerPaymentId: string, amountPaise: number, notes?: Record<string, string>): Promise<{ providerRefundId: string; status: 'processing' | 'processed' }>;
+  /** Ask the gateway for a payment's real state (and capture it if only authorised). Used after a verified checkout
+   *  callback, so an order is confirmed even when the webhook is slow or not set up. */
+  confirmPayment?(providerPaymentId: string): Promise<{ providerOrderId: string | null; status: string; amountPaise: number; raw: unknown }>;
 }
 
 export interface SendResult {

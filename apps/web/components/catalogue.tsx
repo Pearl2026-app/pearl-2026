@@ -65,7 +65,7 @@ export async function Catalogue({
   };
   return (
     <div className={editorial ? '' : 'lg:grid lg:grid-cols-[240px_1fr] lg:gap-12'}>
-      <FilterPanel filters={filters!} hide={Object.keys(fixed).filter((k) => fixed[k])} barOnly={editorial} />
+      <FilterPanel filters={filters!} hide={[...Object.keys(fixed).filter((k) => fixed[k]), 'exclusive']} barOnly={editorial} />
       <div>
         <div className="mb-6 flex items-center justify-between gap-3">
           <p className="text-sm text-muted" aria-live="polite">
