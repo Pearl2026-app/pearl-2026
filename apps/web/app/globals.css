@@ -61,13 +61,16 @@ body {
    copy installed on the visitor's computer (local) or falls back to Cormorant Garamond. */
 @font-face {
   font-family: 'Rosehot';
-  src: local('Rosehot'), local('Rosehot Regular'), url('/fonts/Rosehot.woff2') format('woff2'), url('/fonts/Rosehot.otf') format('opentype');
+  /* Licensed font: when public/fonts/Rosehot.woff2 is added, append  , url('/fonts/Rosehot.woff2') format('woff2')  here
+     (without the file the browser logs a 404 on every page). */
+  src: local('Rosehot'), local('Rosehot Regular');
   font-weight: 400 600;
   font-display: swap;
 }
 @font-face {
   font-family: 'Bell MT';
-  src: local('Bell MT'), local('BellMT'), url('/fonts/BellMT.woff2') format('woff2'), url('/fonts/BellMT.ttf') format('truetype');
+  /* Licensed font: when public/fonts/BellMT.woff2 is added, append  , url('/fonts/BellMT.woff2') format('woff2')  here. */
+  src: local('Bell MT'), local('BellMT');
   font-weight: 400;
   font-display: swap;
 }
