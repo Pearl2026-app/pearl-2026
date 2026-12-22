@@ -428,7 +428,7 @@ body:has(.uw) .site-footer img.bg-bg {
 }
 .shell-tile:hover .shell-tile__shell,
 .shell-tile:focus-visible .shell-tile__shell {
-  transform: translateY(-6px) rotate(-1.5deg);
+  transform: translateY(-6px) scale(1.02);
   filter: drop-shadow(0 24px 26px rgb(0 0 0 / 0.4)) drop-shadow(0 0 18px rgb(255 240 220 / 0.35));
 }
 .shell-tile__img {

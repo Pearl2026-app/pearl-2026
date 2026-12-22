@@ -2,7 +2,7 @@
 // The home page's store layout: a banner at the top, a trust strip, category tiles, product rails and a few
 // plain banners. Clean and simple, like the big jewellery stores: ivory ground, navy type, gold accents.
 import Link from 'next/link';
-import { OYSTER } from './oyster';
+import { CategoryBubble } from './category-bubble';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ProductCard as Card } from '@/lib/types';
 import { ProductCard } from './product-card';
@@ -167,7 +167,7 @@ export function StoreHero({ slides }: { slides: StoreSlide[] }) {
   );
 }
 
-/** Category tiles as open oyster half-shells (components/oyster.ts), the piece resting in the nacre bowl. */
+/** Category tiles as glass bubbles with a drawn motif (components/category-bubble.tsx). */
 export function CategoryTiles({
   tiles,
   compact = false,
@@ -201,57 +201,12 @@ export function CategoryTiles({
             className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[30%] sm:w-[22%]' : 'w-[58%] sm:w-[36%]'}`}
           >
             <Link href={t.href} className="shell-tile group block text-center">
-              <svg
-                viewBox={`0 0 ${OYSTER.w} ${OYSTER.h}`}
-                className="shell-tile__shell block w-full"
-                role="img"
-                aria-label={t.label}
-              >
-                <defs>
-                  <radialGradient id={`${id}-lip`} cx="58%" cy="52%" r="62%">
-                    <stop offset="0.55" stopColor="#ece4d9" />
-                    <stop offset="0.82" stopColor="#c2b4a4" />
-                    <stop offset="1" stopColor="#7c6d5e" />
-                  </radialGradient>
-                  <radialGradient id={`${id}-nacre`} cx="54%" cy="48%" r="60%">
-                    <stop offset="0" stopColor="#fffaf3" />
-                    <stop offset="0.6" stopColor="#f4e8dd" />
-                    <stop offset="0.9" stopColor="#e4d3da" />
-                    <stop offset="1" stopColor="#cdbccc" />
-                  </radialGradient>
-                  <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#bfe6ef" stopOpacity="0.35" />
-                    <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
-                    <stop offset="0.85" stopColor="#f6c6d8" stopOpacity="0.32" />
-                  </linearGradient>
-                  <clipPath id={`${id}-clip`}>
-                    <path d={OYSTER.inner} />
-                  </clipPath>
-                </defs>
-                <path d={OYSTER.outer} fill={`url(#${id}-lip)`} />
-                {OYSTER.lines.map((d) => (
-                  <path key={d.length} d={d} fill="none" stroke="#6f6152" strokeOpacity="0.28" strokeWidth="1.2" />
-                ))}
-                <path d={OYSTER.inner} fill={`url(#${id}-nacre)`} stroke="#fff6ee" strokeOpacity="0.9" strokeWidth="1.6" />
-                <g clipPath={`url(#${id}-clip)`}>
-                  {t.image && (
-                    <image
-                      href={t.image}
-                      x="22"
-                      y="14"
-                      width="160"
-                      height="148"
-                      preserveAspectRatio="xMidYMid slice"
-                      className="shell-tile__img"
-                    />
-                  )}
-                  <rect width={OYSTER.w} height={OYSTER.h} fill={`url(#${id}-sheen)`} />
-                </g>
-                <path d={OYSTER.outer} fill="none" stroke="#f3ebe2" strokeOpacity="0.7" strokeWidth="1.2" />
-              </svg>
-              <span className="mt-3 inline-flex items-center gap-2 text-ink">
-                <span className="lux-track text-[13px]">{t.label}</span>
-                <span aria-hidden className="text-gold transition-transform group-hover:translate-x-1">→</span>
+              <span className="shell-tile__shell block">
+                <CategoryBubble href={t.href} label={t.label} id={id} />
+              </span>
+              <span className="mt-5 inline-flex items-center gap-3 text-ink">
+                <span className="whitespace-nowrap text-[12px] uppercase tracking-[0.22em] lg:text-[13px] lg:tracking-[0.26em]">{t.label}</span>
+                <span aria-hidden className="text-gold text-lg transition-transform group-hover:translate-x-1">⟶</span>
               </span>
             </Link>
           </li>
