@@ -18,9 +18,9 @@ const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 
 type FilmSrc = { dir: string; count: number; w: number; h: number };
 const FILM_END = 0.3;
-// With an opening film the hero is 1 screen of film, then 2 screens for the pearl's chapters. The timeline below is
+// With an opening film the hero is 1.6 screens of film, then 2 screens for the pearl's chapters. The timeline below is
 // written on one 0–1 scale (film 0–0.3, chapters 0.3–1); toP/fromP map the scroll onto it.
-const FILM_SCREENS = 1;
+const FILM_SCREENS = 1.6;
 const RING_SCREENS = 2;
 const SPLIT = FILM_SCREENS / (FILM_SCREENS + RING_SCREENS);
 const toP = (raw: number) => (raw < SPLIT ? (raw / SPLIT) * FILM_END : FILM_END + ((raw - SPLIT) / (1 - SPLIT)) * (1 - FILM_END));

@@ -141,14 +141,13 @@ export default async function HomePage() {
     <>
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
-      {/* NACRE-style hero: the closed shell on the water, a dive, then a pearl in its oyster turning 360° as you
-          scroll. The opening film stops before the old ring reveal (frames 0–16); replace public/nacre/film(-wide)
-          with the new pearl-in-oyster films when they arrive and set the counts. */}
+      {/* NACRE-style hero: the opening film (the shell opens on a pearl; mob.mp4 / dek.mp4, Dec 22, as 120 stills
+          each, watermark removed) scrubbed by the scroll, a dive, then a pearl in its oyster turning 360°. */}
       {USE_NACRE_HERO ? <NacreHero
           collectionHref={signature.length ? '/collections/signature' : '/jewellery'}
           film={{
-            tall: { dir: '/nacre/film', count: 17, w: 720, h: 1130 },
-            wide: { dir: '/nacre/film-wide', count: 17, w: 1074, h: 604 },
+            tall: { dir: '/nacre/film', count: 120, w: 720, h: 1280 },
+            wide: { dir: '/nacre/film-wide', count: 120, w: 1200, h: 660 },
           }}
           depth="/nacre/photos/depth.webp"
         /> : <OceanExperience piece={piece} />}

@@ -172,20 +172,16 @@ export function BuyActions({ p }: { p: ProductDetail }) {
             <BuyNow p={p} size={size} qty={qty} onNeedSize={needSize} />
           </div>
         )}
-        <EnquireButton
-          enquiry={enquiry}
-          label={label}
-          variant={canBuy ? 'outline' : 'solid'}
-          className={canBuy ? 'border-line' : undefined}
-        />
+        {/* Buyable pieces: Add to cart and Buy now only. The WhatsApp enquiry shows only when the piece cannot be
+            bought online (price on request, sold or held). */}
+        {!canBuy && <EnquireButton enquiry={enquiry} label={label} variant="solid" />}
       </div>
-      {/* Phones: WhatsApp stays in the page; the sticky bar below holds the buying actions. */}
+      {/* Phones: choices in the page; the sticky bar below holds Add to cart and Buy now. */}
       {(canBuy || finishPicker) && (
         <div className="flex flex-col gap-3 lg:hidden">
           {finishPicker}
           {canBuy && sizePicker}
           {qtyPicker}
-          {canBuy && <EnquireButton enquiry={enquiry} label={label} variant="outline" className="border-line" />}
         </div>
       )}
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-bg/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur lg:hidden">
