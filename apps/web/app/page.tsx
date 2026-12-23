@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { OceanExperience } from '@/components/cinematic/ocean-experience';
+import { OceanExperience, type FeaturedPiece } from '@/components/cinematic/ocean-experience';
 import { PearlJourney } from '@/components/cinematic/pearl-journey';
+import { formatINR } from '@sahyadri/shared';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
 import { NacreHero } from '@/components/nacre-hero';
+import { Underwater } from '@/components/underwater';
 import { IconFor } from '@/components/icons';
-import { Turntable } from '@/components/turntable';
 import { Container } from '@/components/ui';
 import { JsonLd, meta, SITE_URL } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
@@ -98,13 +99,30 @@ export default async function HomePage() {
   });
   const loved = oneEach.slice(0, 10);
   const crown = signature.find((p) => p.sku === 'SP-JRP-01-1');
-  const crownHref = crown ? `/product/${crown.slug}` : '/collections/signature';
   if (signature.length && img(crown ?? ring))
     categoryTiles.push({
       label: 'Signature Collection',
       href: '/collections/signature',
       image: img(crown ?? ring)!,
     });
+  // The piece the film ends on, with its three gold finishes (one product per finish).
+  const lead0 = crown ?? ring;
+  const piece: FeaturedPiece | null = lead0
+    ? {
+        name: lead0.name.split(' · ')[0],
+        text: 'A single cultured pearl in an open filigree crown, so the light reaches it from every side. Made to order.',
+        price:
+          lead0.priceOnRequest || lead0.pricePaise == null ? 'Price on request' : formatINR(lead0.pricePaise),
+        href: `/product/${lead0.slug}`,
+        finishes: signature
+          .filter((p) => designOf(p) === designOf(lead0))
+          .map((p) => ({
+            label: (p.name.split(' · ')[1] ?? 'Gold').replace(/ finish$/i, ''),
+            href: `/product/${p.slug}`,
+            current: p.id === lead0.id,
+          })),
+      }
+    : null;
   // The owner's own points (Admin → Content → home.trust) win; until they write them, only what the store's settings
   // actually say: delivery, the delivery window, returns, and a way to talk to us.
   const sf = site?.storefront;
@@ -123,23 +141,21 @@ export default async function HomePage() {
     <>
       {/* The first thing a new visitor meets: where should we deliver? */}
       <LocationGate />
-      {/* NACRE-style hero: the signature ring turning in the sea as you scroll. Set USE_NACRE_HERO to false at the top
-          of this file to bring back the ocean film. */}
-      {USE_NACRE_HERO ? (
-        <NacreHero
-          href={crownHref}
+      {/* NACRE-style hero: the opening film (the shell opens on a pearl; mob.mp4 / dek.mp4, Dec 22, as 120 stills
+          each, watermark removed) scrubbed by the scroll, a dive, then a pearl in its oyster turning 360°. */}
+      {USE_NACRE_HERO ? <NacreHero
+          collectionHref={signature.length ? '/collections/signature' : '/jewellery'}
           film={{
-            tall: { dir: '/nacre/film', count: 120, w: 720, h: 1130 },
-            wide: { dir: '/nacre/film-wide', count: 120, w: 1074, h: 604 },
+            tall: { dir: '/nacre/film', count: 120, w: 720, h: 1280 },
+            wide: { dir: '/nacre/film-wide', count: 120, w: 1200, h: 660 },
           }}
           depth="/nacre/photos/depth.webp"
-        />
-      ) : (
-        <OceanExperience categories={categoryTiles} href="/collections/signature" />
-      )}
+        /> : <OceanExperience piece={piece} />}
 
-      {/* Why buy here, in four lines. */}
-      <div className="border-b border-line bg-surface">
+      {/* Everything below the hero is under water. */}
+      <Underwater>
+      {/* Why buy here, in four lines (no band of its own: it sits on the same sea as everything else). */}
+      <div>
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-y-5 px-4 py-6 lg:grid-cols-4 lg:px-8">
           {trustItems.slice(0, 4).map((t) => (
             <li key={t.title} className="flex items-center justify-center gap-3 text-center">
@@ -157,36 +173,10 @@ export default async function HomePage() {
         </Container>
       )}
 
-      {/* The ring, turning: a full 360° of the client's own film as the visitor scrolls. */}
-      <div className="pt-14 lg:pt-20">
-        <Turntable
-          frames="/turntable/sp-jrp-01"
-          count={120}
-          href={crownHref}
-          cta="See the Filigree Crown ring"
-          captions={[
-            {
-              eyebrow: 'The design',
-              title: 'A crown for one pearl.',
-              text: 'An open filigree crown holds a single cultured pearl, so the light reaches it from every side.',
-            },
-            {
-              eyebrow: 'The finish',
-              title: 'Three golds.',
-              text: 'Every design in the Signature Collection comes in yellow, rose or white gold.',
-            },
-            {
-              eyebrow: 'Made for you',
-              title: 'To your ring size.',
-              text: 'Each piece is made to order. Tell us your size and finish, and we will share the price.',
-            },
-          ]}
-        />
-      </div>
 
       {loved.length > 0 && (
         <Container className="pt-14 lg:pt-20">
-          <CenterHeading title="The Signature Collection" sub="One of each of our own designs" />
+          <CenterHeading title="The Signature Collection" sub="Real pearls. Grown with patience. Crafted with care." />
           <ProductRail products={loved} />
           <div className="mt-9 text-center">
             <OutlineLink href={signature.length ? '/collections/signature' : '/jewellery'}>
@@ -219,19 +209,21 @@ export default async function HomePage() {
             )}
           </div>
           <div className="flex flex-col justify-center bg-ink px-6 py-12 text-white md:px-12 lg:px-20">
-            <p className="lux-track text-[12px] text-gold">Our pearls</p>
-            <h2 className="mt-3 font-serif text-[34px] leading-tight lg:text-[48px]">
-              Know where your pearl comes from.
+            <p className="lux-track text-[12px] text-gold">From our pearl farms</p>
+            <h2 className="mt-3 font-serif text-[28px] leading-tight lg:text-[38px]">
+              We grow the pearls behind our jewellery.
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
-              Meet the farms we work with and the pieces they supply, before you choose.
+              Sahyadri Pearls is rooted in pearl farming. Our team cultivates genuine pearls within living mussels, cares for
+              each batch through a 2+ year development cycle, and selects the harvested pearls for our jewellery collections. From the farm to the finished piece, we remain connected
+              to the story behind every pearl.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/our-farm"
                 className="lux-track inline-flex min-h-11 items-center bg-gold px-8 text-ink transition-colors hover:bg-white"
               >
-                Meet the farms
+                Discover how we farm pearls
               </Link>
             </div>
           </div>
@@ -293,7 +285,7 @@ export default async function HomePage() {
         <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
           <Link
             href={cta?.data.linkUrl ?? '/customized-jewellery'}
-            className="group flex flex-col justify-center rounded-md bg-[linear-gradient(135deg,#070e4d,#47628a)] px-8 py-12 text-white lg:px-12"
+            className="group flex flex-col justify-center rounded-md border border-white/15 bg-[linear-gradient(135deg,#0e4a55,#1d7480)] px-8 py-12 text-white lg:px-12"
           >
             <p className="lux-track text-[12px] text-gold">Made for you</p>
             <h2 className="mt-2 font-serif text-[28px] leading-tight lg:text-[34px]">
@@ -346,6 +338,7 @@ export default async function HomePage() {
         </Container>
       )}
       <div className="pt-16 lg:pt-24" />
+      </Underwater>
       <JsonLd
         data={{
           '@context': 'https://schema.org',

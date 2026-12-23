@@ -14,6 +14,7 @@ import { productSvg, sceneSvg } from './art';
 import { copyRealPhotos, photo, SAMPLE_BANNER_ART, SAMPLE_PHOTOS, SAMPLE_PRODUCTS, sampleSlug } from './samples';
 import realStock from './real-stock.json';
 import { importClientCollection } from './collection';
+import { refreshCopyPack, repairRealStock, stockDescription } from './copy-pack';
 
 const prisma = new PrismaClient();
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Sahyadri@2026';
@@ -404,6 +405,8 @@ async function seedProduction() {
   // The client's own designs go live with the shop; the manufacturer's stock list only when asked for.
   if (process.env.IMPORT_SIGNATURE_COLLECTION !== 'false') await importClientCollection(prisma, STORAGE);
   if (process.env.IMPORT_STOCK_LIST === 'true') await importRealStock();
+  await repairRealStock(prisma, realStock as RealPiece[]);
+  await refreshCopyPack(prisma);
   console.log('Production setup complete. Add cities, WhatsApp numbers, partners and products in the admin.');
 }
 
@@ -1330,6 +1333,7 @@ async function main() {
     ],
   ];
   await seedPages(pages);
+  await refreshCopyPack(prisma);
   if ((await prisma.testimonial.count()) === 0)
     await prisma.testimonial.createMany({
       data: [
@@ -1655,6 +1659,7 @@ async function partnerLogins(swastikFarmId: string) {
   }
 
   await importRealStock();
+  await repairRealStock(prisma, realStock as RealPiece[]);
   await importClientCollection(prisma, STORAGE);
 
   // One rider application waiting for approval (documents are not included in the sample).
@@ -1693,6 +1698,8 @@ interface RealPiece {
   pricePaise: number;
   b2bPricePaise: number;
   image: string | null;
+  was?: string | null;
+  hide?: boolean;
 }
 
 /**
@@ -1727,8 +1734,8 @@ async function doImportRealStock() {
       sku: p.sku,
       name: p.name,
       slug: p.slug,
-      description: `From our ready stock register (${p.sku.replace('SPF-', '')}${p.design ? `, design ${p.design}` : ''}). 92.5 sterling silver with a cultured pearl${p.pearlMm ? ` of ${p.pearlMm} mm` : ''}.`,
-      status: 'PUBLISHED' as const,
+      description: stockDescription(p),
+      status: p.hide ? ('UNPUBLISHED' as const) : ('PUBLISHED' as const),
       publishedAt: now,
       categoryId: cats.get(p.category)!,
       pricePaise: p.pricePaise,

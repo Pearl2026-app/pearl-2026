@@ -1,14 +1,16 @@
 'use client';
-// Home hero in the NACRE style, as a five-chapter scroll journey: the signature ring resting on a sunlit sea, a dive
-// below the surface, three chapters while the ring turns and drifts in open water, then a glass bubble and a shop
-// card. The sea is drawn in CSS; pass `surface` / `depth` photos to use real imagery instead. The ring is drawn frame
-// by frame from /public/nacre/ring (120 turntable stills, background removed). Reduced motion: the first chapter only.
+// Home hero in the NACRE style, as a five-chapter scroll journey: the opening film on a sunlit sea, a dive below the
+// surface, three chapters while a single pearl turns a full 360° in open water, then the "Grown by us" card. The
+// pearl is drawn frame by frame from /public/nacre/pearl (120 pre-rendered stills with a transparent background;
+// scene in scripts/render/pearl-scene.ts), so no 3D runs in the browser. Reduced motion: still frame.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import s from './nacre-hero.module.css';
 
 const FRAMES = 120;
-const src = (i: number) => `/nacre/ring/${String(i).padStart(3, '0')}.webp`;
+const src = (i: number) => `/nacre/pearl/${String(i).padStart(3, '0')}.webp`;
+/** Height / width of the pearl stills. */
+const ASPECT = 1;
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -16,20 +18,27 @@ const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 
 type FilmSrc = { dir: string; count: number; w: number; h: number };
 const FILM_END = 0.3;
+// With an opening film the hero is 1.6 screens of film, then 2 screens for the pearl's chapters. The timeline below is
+// written on one 0–1 scale (film 0–0.3, chapters 0.3–1); toP/fromP map the scroll onto it.
+const FILM_SCREENS = 1.6;
+const RING_SCREENS = 2;
+const SPLIT = FILM_SCREENS / (FILM_SCREENS + RING_SCREENS);
+const toP = (raw: number) => (raw < SPLIT ? (raw / SPLIT) * FILM_END : FILM_END + ((raw - SPLIT) / (1 - SPLIT)) * (1 - FILM_END));
+const fromP = (p: number) => (p < FILM_END ? (p / FILM_END) * SPLIT : SPLIT + ((p - FILM_END) / (1 - FILM_END)) * (1 - SPLIT));
 
-const LABELS = ['Scroll to discover', 'The piece', 'The craft', 'Beneath the surface', 'Yours to wear'];
+const LABELS = ['Scroll to discover', 'The origin', 'The journey', 'The craft', 'Made to be yours'];
 const MARKS = [0, 0.25, 0.46, 0.66, 0.86];
-const FINISHES = ['Yellow', 'Rose', 'White'];
 // Where the shell sits in the surface photos (fractions of the image).
 const SHELL = { wide: { w: 1920, h: 1080, cx: 0.5, cy: 0.546 }, tall: { w: 1080, h: 1920, cx: 0.5, cy: 0.495 } };
 
 export function NacreHero({
-  href,
+  collectionHref = '/collections/signature',
   surface,
   depth,
   film,
 }: {
-  href: string;
+  /** The whole collection: the opening button and the shop card's second link. */
+  collectionHref?: string;
   /** Optional photos: the sea seen from above (16:9, plus 9:16 for phones), and the open water below. Without them
    *  both are drawn in CSS. With a surface photo the ring is placed on its centre object (a shell), as set in SHELL. */
   surface?: { wide: string; tall?: string };
@@ -45,7 +54,8 @@ export function NacreHero({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const depthRef = useRef<HTMLDivElement>(null);
   const motesRef = useRef<HTMLCanvasElement>(null);
-  const bubble = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLCanvasElement>(null);
   const filmRef = useRef<HTMLCanvasElement>(null);
   const num = useRef<HTMLSpanElement>(null);
@@ -53,7 +63,7 @@ export function NacreHero({
   const bar = useRef<HTMLElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const [finish, setFinish] = useState(0);
+  // The finish chosen in the shop card: its own product, photo, SKU and price.
   const onShell = Boolean(surface) && !film;
   const filmKey = film ? JSON.stringify(film) : '';
 
@@ -63,7 +73,7 @@ export function NacreHero({
     if (!el || !st) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const headH = parseFloat(getComputedStyle(el).getPropertyValue('--nh-top')) || 0;
-    window.scrollTo({ top: top - headH + MARKS[i] * (el.offsetHeight - st.clientHeight) + 2, behavior: 'smooth' });
+    window.scrollTo({ top: top - headH + (film ? fromP(MARKS[i]) : MARKS[i]) * (el.offsetHeight - st.clientHeight) + 2, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -179,11 +189,11 @@ export function NacreHero({
       H = st.clientHeight;
       wide = W / H >= 0.9;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const base = wide ? Math.min(W * 0.36, H * 0.78) : W * 0.95;
+      const base = wide ? Math.min(W * 0.34, (H * 0.66) / ASPECT) : W * 0.78;
       cv.style.width = `${base}px`;
-      cv.style.height = `${(base * 880) / 720}px`;
+      cv.style.height = `${base * ASPECT}px`;
       cv.width = Math.round(base * dpr);
-      cv.height = Math.round(((base * 880) / 720) * dpr);
+      cv.height = Math.round(base * ASPECT * dpr);
       mc.width = W;
       mc.height = H;
       if (fc) {
@@ -226,7 +236,8 @@ export function NacreHero({
     const frame = (t: number) => {
       raf = 0;
       const r = el.getBoundingClientRect();
-      const p = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - H));
+      const raw = still ? 0 : clamp((top - r.top) / Math.max(1, r.height - H));
+      const p = filmCount ? toP(raw) : raw;
 
       // Backdrop: push into the surface, then dissolve into the depths.
       const sf = surfaceRef.current;
@@ -252,11 +263,19 @@ export function NacreHero({
       }
       if (dp) {
         dp.style.opacity = String(filmCount ? span(p, 0.25, 0.33) : span(p, 0.17, 0.32));
-        dp.style.transform = `scale(${lerp(1.35, 1, span(p, 0.17, 0.5))}) translateY(${lerp(0, -4, span(p, 0.5, 1))}%)`;
+        // Ends at full size with no transform: its photo is then pinned to the screen exactly like the sea below the hero
+        // (.uw-bg), so the hero hands over to the rest of the page without a seam.
+        const sc = lerp(1.35, 1, span(p, 0.17, 0.6));
+        dp.style.transform = sc < 1.0005 ? 'none' : `scale(${sc})`;
       }
+      if (shadeRef.current) shadeRef.current.style.opacity = String(1 - span(p, 0.93, 1));
+      // The chapter rail and dots belong to the hero: gone before it hands over to the page.
+      const keep = String(1 - span(p, 0.94, 0.99));
+      if (railRef.current) railRef.current.style.opacity = keep;
+      if (dots.current) dots.current.style.opacity = keep;
       mc.style.opacity = String(span(p, filmCount ? 0.28 : 0.22, 0.36));
 
-      // Ring: on the surface → rises into open water → drifts with the chapters → into the bubble.
+      // The pearl: rises into open water → drifts with the chapters → beside the closing card.
       const side = wide
         ? lerp(0, -0.14, span(p, 0.25, 0.32)) +
           lerp(0, 0.3, span(p, 0.45, 0.52)) -
@@ -282,21 +301,12 @@ export function NacreHero({
       }
       const bob = still ? 0 : Math.sin(t / 1400) * 6 * span(p, 0.2, 0.3);
       if (filmCount) scale = Math.max(scale, lerp(1, 0.78, span(p, 0.26, 0.36)));
-      cv.style.opacity = filmCount ? String(span(p, 0.26, 0.33)) : '1';
+      // Phones: the journey copy runs down the middle of the screen, so the shell steps back behind it.
+      const behind = wide ? 0 : 0.7 * span(p, 0.42, 0.47) * (1 - span(p, 0.64, 0.69));
+      cv.style.opacity = String((filmCount ? span(p, 0.26, 0.33) : 1) * (1 - behind));
       cv.style.transform = `translate3d(${x - cv.offsetWidth / 2}px, ${y - cv.offsetHeight / 2 + bob}px, 0) scale(${scale})`;
-      draw(Math.round(((p * 2) % 1) * (FRAMES - 1)));
-
-      // Glass bubble around the ring at the boutique.
-      const bp = span(p, 0.84, 0.93);
-      const b = bubble.current;
-      if (b) {
-        const bw = cv.offsetWidth * scale * 1.35;
-        const bh = bw * 0.62;
-        b.style.width = `${bw}px`;
-        b.style.height = `${bh}px`;
-        b.style.transform = `translate3d(${x - bw / 2}px, ${y - bh / 2 + bob}px, 0) scale(${lerp(0.6, 1, bp)})`;
-        b.style.opacity = String(bp);
-      }
+      // A full 360° turn: driven by the scroll, and turning slowly on its own between scrolls.
+      draw(Math.round((((p * 1.5 + (still ? 0 : t / 14000)) % 1) + 1) % 1 * (FRAMES - 1)));
 
       // Chapter copy.
       for (const c of copies) {
@@ -375,7 +385,12 @@ export function NacreHero({
   }, [onShell, filmKey]);
 
   return (
-    <section ref={section} className={s.hero} aria-labelledby="hero-title">
+    <section
+      ref={section}
+      className={s.hero}
+      style={film ? { height: `${100 + (FILM_SCREENS + RING_SCREENS) * 100}svh` } : undefined}
+      aria-labelledby="hero-title"
+    >
       <div ref={stage} className={s.stage}>
         <div className={`${s.veil} ${ready ? s.veilOpen : ''}`} aria-hidden="true">
           <b>SAHYADRI</b>
@@ -412,100 +427,111 @@ export function NacreHero({
           </div>
           {film && <canvas ref={filmRef} className={s.film} />}
           <canvas ref={motesRef} className={s.motes} />
-          <div className={s.shade} />
-          <div ref={bubble} className={s.bubble} />
+          <div ref={shadeRef} className={s.shade} />
         </div>
-        <canvas ref={ring} className={s.ring} role="img" aria-label="Pearl ring in yellow gold" />
+        <canvas
+          ref={ring}
+          className={s.ring}
+          role="img"
+          aria-label="A cultured pearl, turning slowly"
+        />
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
         <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win={film ? '0,0,0.03,0.08' : '0,0,0.10,0.17'}>
-          <p className={s.eyebrow}>Born of the sea</p>
+          {/* Copy pack: the primary brand line leads the homepage, with the pack's own title beneath. */}
+          <p className={s.eyebrow}>From our pearl farms to your jewellery</p>
           <h1 id="hero-title" className={s.title}>
-            An ocean,
+            Grown by pearl farmers.
             <br />
-            held <em>close.</em>
+            <em>Crafted into jewellery.</em>
           </h1>
           <div className={s.bottom}>
             <p className={s.intro}>
-              A quiet encounter.
+              Pearls grown by us.
               <br />
-              Cultured pearl. Fine gold.
+              Jewellery made to be yours.
             </p>
-            <Link className={`${s.pill} ${s.glass}`} href={href}>
-              Discover the ring <span className={s.arrow} aria-hidden="true">↗</span>
+            <Link className={`${s.pill} ${s.glass}`} href={collectionHref}>
+              Explore the collection <span className={s.arrow} aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>
         <div className={`${s.copy} ${s.right}`} data-win="0.25,0.30,0.40,0.45">
-          <p className={s.eyebrow}>01 / The piece</p>
+          <p className={s.eyebrow}>01 / The origin</p>
           <h2 className={s.h2}>
-            The sea,
+            Pearls begin
             <br />
-            <em>made to wear.</em>
+            <em>with us.</em>
           </h2>
           <div className={s.rule} />
           <p className={s.text}>
-            One cultured pearl, held in an open crown of gold. A piece that carries the feeling of the sea long after you
-            leave it.
+            We are pearl farmers. We cultivate genuine pearls within living mussels through our own farming process. Every
+            piece begins long before it becomes jewellery.
           </p>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/our-farm">
+            Discover our pearl farms <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.left}`} data-win="0.46,0.51,0.60,0.65">
-          <p className={s.eyebrow}>02 / The craft</p>
+          <p className={s.eyebrow}>02 / The journey</p>
           <h2 className={s.h2}>
-            Light on pearl.
+            Two years
             <br />
-            <em>Gold around it.</em>
+            <em>in the making.</em>
           </h2>
-          <p className={s.text}>An open filigree crown lets the light reach the pearl from every side.</p>
+          <p className={s.text}>
+            Each pearl takes 2+ years to develop through a carefully managed cultivation journey. Patience, experience and
+            care are part of every pearl we grow.
+          </p>
           <div className={s.notes}>
             <div className={s.note}>
               <span>Pearl</span>
-              <strong>Cultured, hand-matched</strong>
+              <strong>Genuine cultured pearl</strong>
             </div>
             <div className={s.note}>
-              <span>Setting</span>
-              <strong>Open filigree crown</strong>
+              <span>Nucleus</span>
+              <strong>Mother-of-Pearl</strong>
             </div>
             <div className={s.note}>
-              <span>Finish</span>
-              <strong>Yellow, rose or white gold</strong>
+              <span>Cultivation</span>
+              <strong>2+ years</strong>
             </div>
           </div>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/our-farm#process">
+            Explore pearl farming <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.left}`} data-win="0.66,0.70,0.77,0.81">
-          <p className={s.eyebrow}>03 / Beneath the surface</p>
+          <p className={s.eyebrow}>03 / The craft</p>
           <h2 className={s.h2}>
-            Let the world
+            The art behind
             <br />
-            <em>fall quiet.</em>
+            <em>every pearl.</em>
           </h2>
           <div className={s.rule} />
           <p className={s.text}>
-            A moment of stillness.
-            <br />
-            An ocean of your own.
+            From selected mussels and a Mother-of-Pearl nucleus to careful cultivation and harvest, every stage follows our
+            pearl-farming SOPs.
           </p>
+          <Link className={`${s.pill} ${s.glass} ${s.cta}`} href="/faq#pearl-farming">
+            Discover our process <span className={s.arrow} aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className={`${s.copy} ${s.right} ${s.shopCopy}`} data-win="0.86,0.92,1.01,1.02">
           <div className={`${s.card} ${s.glass}`}>
-            <p className={s.eyebrow}>The Signature Collection</p>
-            <h2 className={s.cardTitle}>Pearl crown ring</h2>
-            <p className={s.text}>Cultured pearl in an open gold crown, made to order in your ring size.</p>
-            <div className={s.price}>
-              <span>Choose your gold</span>
-              <strong>On request</strong>
-            </div>
-            <div className={s.finishes} role="group" aria-label="Gold finish">
-              {FINISHES.map((f, i) => (
-                <button key={f} type="button" aria-pressed={finish === i} onClick={() => setFinish(i)}>
-                  {f}
-                </button>
-              ))}
-            </div>
-            <Link className={s.add} href={href}>
-              Enquire about this ring <span className={s.arrow} aria-hidden="true">↗</span>
+            <p className={s.eyebrow}>04 / From farm to jewellery</p>
+            <h2 className={s.cardTitle}>Grown by us. Made to be yours.</h2>
+            <p className={s.text}>
+              Our journey begins in our pearl farms and continues through careful pearl selection and considered jewellery
+              design. A genuine pearl, with a story that starts with us.
+            </p>
+            <Link className={s.add} href={collectionHref}>
+              Explore the collection <span className={s.arrow} aria-hidden="true">↗</span>
             </Link>
-            <p className={s.caption}>SP-JRP-01 · Made to order · Insured delivery across India</p>
+            <Link className={s.more} href="/our-farm">
+              Discover our pearl farms <span aria-hidden="true">→</span>
+            </Link>
+            <p className={s.caption}>Genuine cultured pearls · 2+ years in the making · Insured delivery across India</p>
           </div>
         </div>
 
@@ -516,7 +542,7 @@ export function NacreHero({
             </button>
           ))}
         </div>
-        <div className={s.rail} aria-hidden="true">
+        <div ref={railRef} className={s.rail} aria-hidden="true">
           <span className={s.cue}>
             <b />
             <span ref={label}>Scroll to discover</span>

@@ -27,6 +27,7 @@
   height: calc(100svh - var(--nh-top, 0px));
   min-height: 560px;
   overflow: hidden;
+  clip-path: inset(0);
 }
 
 /* Loading veil */
@@ -96,6 +97,18 @@
 }
 .depthLayer {
   opacity: 0;
+  will-change: opacity;
+}
+/* The deep-water photo and its wash are pinned to the screen (clipped by the stage), the same as .uw-bg below the
+   hero; while the layer is scaled during the dive they simply follow it. */
+.depthLayer img,
+.depthLayer::after {
+  position: fixed;
+  inset: 0;
+}
+.depthLayer::after {
+  content: '';
+  background: linear-gradient(180deg, rgb(6 30 37 / 0.1), rgb(6 30 37 / 0.22));
 }
 
 /* Surface, drawn: teal water seen from above with drifting caustics */
@@ -201,25 +214,6 @@
     linear-gradient(90deg, rgb(9 31 34 / 0.48), transparent 48%, rgb(9 31 34 / 0.13)),
     linear-gradient(0deg, rgb(9 31 34 / 0.35), transparent 35%, rgb(9 31 34 / 0.18));
 }
-.bubble {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  border-radius: 42% / 48%;
-  border: 1px solid rgb(234 255 239 / 0.33);
-  background:
-    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.03) 45%, rgb(11 51 64 / 0.1) 70%),
-    linear-gradient(130deg, rgb(230 255 243 / 0.1), rgb(18 60 74 / 0.2));
-  box-shadow:
-    inset 0 1px rgb(255 255 255 / 0.25),
-    inset 0 -18px 40px rgb(4 32 42 / 0.2),
-    inset 18px 0 40px rgb(255 255 255 / 0.07),
-    0 30px 80px rgb(5 38 49 / 0.19);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  will-change: transform, opacity;
-}
 .ring {
   position: absolute;
   left: 0;
@@ -227,6 +221,7 @@
   z-index: 5;
   will-change: transform;
   filter: drop-shadow(0 22px 30px rgb(5 25 30 / 0.4));
+  transition: filter 0.5s ease;
 }
 
 /* Chapter copy */
@@ -275,14 +270,16 @@
 }
 .title {
   margin: 30px 0;
-  font: 400 clamp(64px, 6.8vw, 116px) / 0.98 'NH Marcellus', Georgia, serif;
-  letter-spacing: -0.06em;
+  font: 400 clamp(38px, 4.1vw, 72px) / 1.06 'NH Marcellus', Georgia, serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   text-shadow: 0 2px 22px rgb(5 36 48 / 0.44);
 }
 .h2 {
   margin: 24px 0;
-  font: 400 clamp(42px, 4.5vw, 76px) / 1.1 'NH Marcellus', Georgia, serif;
-  letter-spacing: -0.025em;
+  font: 400 clamp(32px, 3.4vw, 58px) / 1.12 'NH Marcellus', Georgia, serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   text-shadow: 0 2px 22px rgb(5 36 48 / 0.44);
 }
 .title em,
@@ -331,6 +328,22 @@
   width: max-content;
   transition: background 0.25s, transform 0.25s;
 }
+.cta {
+  margin-top: 26px;
+  pointer-events: auto;
+}
+.more {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--pearl);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.more:hover {
+  color: #fff;
+}
 .pill:hover {
   background: rgb(237 245 238 / 0.22);
   transform: translateY(-2px);
@@ -371,7 +384,9 @@
 }
 .cardTitle {
   margin: 10px 0 6px;
-  font: 400 44px/1.1 'NH Marcellus', Georgia, serif;
+  font: 400 32px/1.12 'NH Marcellus', Georgia, serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 .price {
   display: flex;
@@ -551,12 +566,12 @@
     bottom: calc(9svh + 30px);
   }
   .title {
-    font-size: clamp(43px, 11.5vw, 64px);
+    font-size: clamp(27px, 7.4vw, 40px);
     line-height: 1.03;
     margin: 16px 0;
   }
   .h2 {
-    font-size: clamp(32px, 9vw, 44px);
+    font-size: clamp(25px, 7vw, 34px);
   }
   .shopCopy {
     padding-bottom: 9svh;

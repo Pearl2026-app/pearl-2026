@@ -107,6 +107,9 @@ export class PaymentsService {
     const outcome = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUniqueOrThrow({ where: { id: payment.orderId } });
       if (order.paymentStatus === 'PAID') return 'already';
+      // Claim the order (row lock): the webhook and the checkout callback can arrive together; only one confirms it.
+      const claim = await tx.order.updateMany({ where: { id: order.id, paymentStatus: { not: 'PAID' } }, data: { paymentStatus: 'PAID' } });
+      if (claim.count === 0) return 'already';
       await tx.payment.update({ where: { id: payment.id }, data: { status: 'CAPTURED', providerPaymentId: evt.providerPaymentId, raw: evt.raw as Prisma.InputJsonValue } });
       const ok = (evt.amountPaise == null || evt.amountPaise === payment.amountPaise) && (await this.stock.convert(tx, order.id));
       if (!ok) {
@@ -237,7 +240,28 @@ export class PaymentsService {
     return { ok: true, paymentId };
   }
 
-  verifyClient(providerOrderId: string, providerPaymentId: string, signature: string) {
-    return this.provider.verifyClientSignature(providerOrderId, providerPaymentId, signature);
+  /**
+   * Checkout callback. A valid signature alone never marks an order paid: the payment is then looked up on the
+   * gateway (server to server) and only a captured payment for this exact order and amount confirms it, through the
+   * same path as the webhook (whichever comes first wins; the other is a no-op).
+   */
+  async verifyClient(providerOrderId: string, providerPaymentId: string, signature: string): Promise<{ valid: boolean; status?: string }> {
+    if (!this.provider.verifyClientSignature(providerOrderId, providerPaymentId, signature)) return { valid: false };
+    if (!this.provider.confirmPayment) return { valid: true };
+    try {
+      const p = await this.provider.confirmPayment(providerPaymentId);
+      if (p.providerOrderId !== providerOrderId) {
+        this.log.warn(`Checkout callback: payment ${providerPaymentId} belongs to ${p.providerOrderId}, not ${providerOrderId}`);
+        return { valid: false };
+      }
+      if (p.status === 'captured') {
+        await this.captured({ eventId: `callback:${providerPaymentId}`, type: 'payment.captured', providerOrderId, providerPaymentId, amountPaise: p.amountPaise, raw: p.raw });
+      }
+      return { valid: true, status: p.status };
+    } catch (e) {
+      // The webhook still confirms it; the page keeps polling.
+      this.log.warn(`Checkout callback lookup failed for ${providerPaymentId}: ${(e as Error).message}`);
+      return { valid: true, status: 'unknown' };
+    }
   }
 }

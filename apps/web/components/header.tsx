@@ -1,4 +1,5 @@
 'use client';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -14,7 +15,6 @@ const NAV = [
   { href: '/', label: 'Home' },
   { href: '/jewellery', label: 'Jewellery', mega: true },
   { href: '/our-farm', label: 'Shop by Farm' },
-  { href: '/jewellery?exclusive=1', label: 'Exclusive' },
   { href: '/customized-jewellery', label: 'Customized Jewellery' },
   { href: '/business', label: 'B2B' },
 ];
@@ -94,11 +94,7 @@ function MegaMenu({ onClose }: { onClose: () => void }) {
       className="fade-in absolute inset-x-0 top-full hidden border-t border-line bg-bg shadow-[0_24px_40px_-24px_rgb(7_14_77/0.18)] lg:block"
       onMouseLeave={onClose}
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-5 gap-8 px-8 py-10">
-        {col('Shop by farm', [
-          ...site.farms.map((f) => ({ href: `/jewellery?farm=${encodeURIComponent(f.slug)}`, label: f.name })),
-          { href: '/our-farm', label: 'Meet the farms' },
-        ])}
+      <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8 px-8 py-10">
         {col('Shop by carat', [
           { href: '/jewellery?carat_max=2', label: 'Under 2 ct' },
           { href: '/jewellery?carat_min=2&carat_max=3', label: '2–3 ct' },
@@ -111,13 +107,13 @@ function MegaMenu({ onClose }: { onClose: () => void }) {
           ...site.categories.map((c) => ({ href: `/jewellery/${c.slug}`, label: c.name })),
         ])}
         {col(
-          'Collections',
-          site.shop.collections.map((c) => ({ href: `/collections/${c.slug}`, label: c.name })),
-        )}
-        {col(
           'Shop by price',
           PRICE_BANDS.map((b) => ({ href: bandHref(b), label: b.label })),
         )}
+        {col('Shop by farm', [
+          ...site.farms.map((f) => ({ href: `/jewellery?farm=${encodeURIComponent(f.slug)}`, label: f.name })),
+          { href: '/our-farm', label: 'Meet the farms' },
+        ])}
       </div>
       <div className="border-t border-line bg-surface-muted">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-8 py-4 text-sm">
@@ -289,7 +285,10 @@ export function Header() {
             </div>
           </form>
         )}
-        {menu && (
+        {/* Portalled to <body>: the header's backdrop blur makes it the containing block for fixed children,
+            which squeezed the drawer into the header bar on phones. */}
+        {menu &&
+          createPortal(
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button
               className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
@@ -333,8 +332,9 @@ export function Header() {
                 <LocationPicker compact />
               </div>
             </div>
-          </div>
-        )}
+          </div>,
+            document.body,
+          )}
       </header>
       <CartDrawer />
     </>

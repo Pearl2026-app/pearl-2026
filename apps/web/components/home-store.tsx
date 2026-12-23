@@ -2,6 +2,7 @@
 // The home page's store layout: a banner at the top, a trust strip, category tiles, product rails and a few
 // plain banners. Clean and simple, like the big jewellery stores: ivory ground, navy type, gold accents.
 import Link from 'next/link';
+import { CategoryBubble } from './category-bubble';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ProductCard as Card } from '@/lib/types';
 import { ProductCard } from './product-card';
@@ -10,7 +11,7 @@ import { ProductCard } from './product-card';
 export function CenterHeading({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="mb-8 text-center lg:mb-10">
-      <h2 className="font-serif text-[28px] leading-tight text-ink lg:text-[36px]">{title}</h2>
+      <h2 className="font-serif text-[24px] leading-tight text-ink lg:text-[32px]">{title}</h2>
       {sub && <p className="font-sub mt-2 text-[16px] text-muted lg:text-[18px]">{sub}</p>}
       <span aria-hidden className="mx-auto mt-4 block h-px w-14 bg-gold" />
     </div>
@@ -21,7 +22,7 @@ export function OutlineLink({ href, children }: { href: string; children: ReactN
   return (
     <Link
       href={href}
-      className="lux-track inline-flex min-h-11 items-center border border-ink px-8 text-ink transition-colors hover:bg-ink hover:text-white"
+      className="lux-track inline-flex min-h-12 items-center border border-gold bg-gold px-9 !text-[#082b34] transition-colors hover:border-white hover:bg-white"
     >
       {children}
     </Link>
@@ -166,36 +167,51 @@ export function StoreHero({ slides }: { slides: StoreSlide[] }) {
   );
 }
 
-/** Tall picture tiles with the label on a bar at the bottom. */
-export function CategoryTiles({ tiles }: { tiles: Array<{ label: string; href: string; image: string | null }> }) {
+/** Category tiles as glass bubbles with a drawn motif (components/category-bubble.tsx). */
+export function CategoryTiles({
+  tiles,
+  compact = false,
+}: {
+  tiles: Array<{ label: string; href: string; image: string | null }>;
+  /** Smaller shells in one row (the jewellery pages). */
+  compact?: boolean;
+}) {
+  const cols = compact
+    ? tiles.length >= 6
+      ? 'lg:grid-cols-6'
+      : tiles.length === 5
+        ? 'lg:grid-cols-5'
+        : 'lg:grid-cols-4'
+    : tiles.length === 3
+      ? 'lg:grid-cols-3'
+      : tiles.length >= 5
+        ? 'lg:grid-cols-5'
+        : 'lg:grid-cols-4';
   return (
     <ul
-      className={`no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:gap-6 lg:overflow-visible lg:px-0 ${tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-8'} ${cols}`}
     >
-      {tiles.map((t, k) => (
-        <li key={t.label} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${k * 90}ms` }} className="w-[62%] shrink-0 snap-start sm:w-[40%] lg:w-auto">
-          <Link href={t.href} className="group block overflow-hidden rounded-md border border-line/60">
-            <span className="nacre block aspect-[4/5] overflow-hidden">
-              {t.image && (
-                <span data-depth="0.06" className="block h-full w-full mix-blend-multiply">
-                <img
-                  src={t.image}
-                  alt=""
-                  loading="lazy"
-                  width={500}
-                  height={625}
-                  className="h-full w-full object-contain p-6 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
-                />
-                </span>
-              )}
-            </span>
-            <span className="flex items-center justify-between bg-ink px-4 py-3.5 text-white">
-              <span className="lux-track text-[13px]">{t.label}</span>
-              <span aria-hidden className="text-gold transition-transform group-hover:translate-x-1">→</span>
-            </span>
-          </Link>
-        </li>
-      ))}
+      {tiles.map((t, k) => {
+        const id = `shell-${k}`;
+        return (
+          <li
+            key={t.label}
+            data-reveal="3d"
+            style={{ ['--reveal-delay' as string]: `${k * 90}ms` }}
+            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[30%] sm:w-[22%]' : 'w-[58%] sm:w-[36%]'}`}
+          >
+            <Link href={t.href} className="shell-tile group block text-center">
+              <span className="shell-tile__shell block">
+                <CategoryBubble href={t.href} label={t.label} id={id} />
+              </span>
+              <span className="mt-5 inline-flex items-center gap-3 text-ink">
+                <span className="whitespace-nowrap text-[12px] uppercase tracking-[0.22em] lg:text-[13px] lg:tracking-[0.26em]">{t.label}</span>
+                <span aria-hidden className="text-gold text-lg transition-transform group-hover:translate-x-1">⟶</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

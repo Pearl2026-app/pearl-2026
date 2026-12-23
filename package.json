@@ -8,7 +8,7 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "build": "turbo run build",
+    "build": "node scripts/build.mjs",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "test": "turbo run test",
@@ -19,7 +19,9 @@
     "format": "prettier --write .",
     "e2e": "node e2e/reset-db.mjs && playwright test -c e2e",
     "load": "node scripts/load/load.mjs",
-    "api:docs": "pnpm --filter @sahyadri/api build && node --env-file=apps/api/.env apps/api/dist/openapi.js docs/api/openapi.json && node scripts/api-reference.mjs"
+    "api:docs": "pnpm --filter @sahyadri/api build && node --env-file=apps/api/.env apps/api/dist/openapi.js docs/api/openapi.json && node scripts/api-reference.mjs",
+    "hostinger:build": "bash scripts/hostinger/build.sh",
+    "start": "node scripts/hostinger/start.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
@@ -39,14 +41,23 @@
       "prisma",
       "sharp",
       "@swc/core",
-      "esbuild"
+      "esbuild",
+      "@embedded-postgres/linux-x64",
+      "@embedded-postgres/linux-arm64"
     ],
     "overrides": {
       "@types/react": "19.2.18",
       "sharp": "^0.35.5",
       "postcss@<8.5.23": "^8.5.29",
       "js-yaml@<5.4.1": "^5.4.3",
-      "body-parser@<2.4.0": "^2.4.0"
+      "body-parser@<2.4.0": "^2.4.0",
+      "@embedded-postgres/linux-x64": "16.14.0-beta.17",
+      "@embedded-postgres/linux-arm64": "16.14.0-beta.17",
+      "@embedded-postgres/darwin-arm64": "16.14.0-beta.17",
+      "@embedded-postgres/darwin-x64": "16.14.0-beta.17"
     }
+  },
+  "dependencies": {
+    "embedded-postgres": "16.14.0-beta.17"
   }
 }

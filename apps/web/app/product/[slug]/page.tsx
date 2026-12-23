@@ -107,11 +107,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             )}
             {p.isExclusive && (
-              <Link href="/jewellery?exclusive=1" className="lux-track mt-3 block w-fit border border-gold px-3 py-1 text-[11px] text-gold">
-                Exclusive designer piece
-              </Link>
+              <span className="lux-track mt-3 block w-fit border border-gold px-3 py-1 text-[11px] text-gold">Exclusive designer piece</span>
             )}
-            <h1 className="mt-2 font-serif text-4xl leading-tight lg:text-5xl">{p.name}</h1>
+            <h1 className="mt-2 font-serif text-[28px] leading-tight lg:text-[36px]">{p.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
               {p.rating.count > 0 && (
                 <a href="#reviews" className="flex items-center gap-1 hover:text-accent">
@@ -244,6 +242,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 <p className="leading-relaxed text-ink/90">{p.description}</p>
               </Fold>
             )}
+            {/* The pearl's origin, in the words the brand uses for every piece (website copy pack, 05). */}
+            <Fold title="From our pearl farms">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
+                {[
+                  ['Pearl origin', 'Cultivated by Sahyadri pearl farmers'],
+                  ['Pearl type', 'Genuine cultured pearl (mussel-grown)'],
+                  ['Cultivation method', 'Mother-of-Pearl nucleus, as per our cultivation SOP'],
+                  ['Cultivation period', '2+ years, subject to the batch'],
+                ].map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-muted">{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Fold>
             <Fold title="Specification" id="spec">
               <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
                 {spec

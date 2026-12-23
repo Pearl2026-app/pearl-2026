@@ -15,6 +15,7 @@ const BEATS: Array<{ at: [number, number]; eyebrow: string; line: string }> = [
 export function PearlJourney({ href }: { href: string }) {
   const beats = useRef<Array<HTMLDivElement | null>>([]);
   const finale = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
 
   const paint = useCallback((p: number) => {
     BEATS.forEach((b, i) => {
@@ -25,6 +26,8 @@ export function PearlJourney({ href }: { href: string }) {
       el.style.transform = `translate3d(0, ${((1 - o) * 14).toFixed(1)}px, 0)`;
       el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
     });
+    // Shade behind the words while the pearl is in close-up (left on wide screens, along the bottom on phones).
+    if (shade.current) shade.current.style.opacity = String(smooth(0.17, 0.24, p) * (1 - smooth(0.76, 0.82, p)));
     const f = finale.current;
     if (f) {
       const o = smooth(0.86, 0.94, p);
@@ -45,7 +48,7 @@ export function PearlJourney({ href }: { href: string }) {
 
   if (mode === 'static') {
     return (
-      <section aria-label="Nature's art" className="relative overflow-hidden bg-[#04060f] text-[#f7f3e9]">
+      <section aria-label="Nature's art" className="relative overflow-hidden bg-[#082b34] text-[#f7f3e9]">
         <img
           src="/cinematic/pearl-necklace.webp"
           alt="A pearl pendant on a gold chain"
@@ -58,13 +61,20 @@ export function PearlJourney({ href }: { href: string }) {
   }
 
   return (
-    <section ref={root} aria-label="Nature's art" className="relative h-[440svh] bg-[#04060f] lg:h-[520svh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+    <section ref={root} aria-label="Nature's art" className="relative h-[400svh]">
+      {/* 4 screens long, on the page's own sea; a soft pool of shade (clear at the edges, so no seam) behind the pendant. */}
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,rgb(4_22_28/0.5),transparent_75%)]">
         <canvas
           ref={canvas}
           aria-hidden
           className="absolute inset-0 h-full w-full"
           style={{ opacity: ready ? 1 : 0, transition: 'opacity 1.2s var(--ease-silk)' }}
+        />
+        <div
+          ref={shade}
+          aria-hidden
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[rgb(4_22_28/0.75)] to-transparent lg:inset-y-0 lg:left-0 lg:right-auto lg:h-auto lg:w-[50%] lg:bg-gradient-to-r"
         />
         {BEATS.map((b, i) => (
           <div
@@ -76,7 +86,7 @@ export function PearlJourney({ href }: { href: string }) {
             className="pointer-events-none absolute inset-x-0 bottom-[10%] px-6 text-center text-[#f7f3e9] lg:bottom-auto lg:top-1/2 lg:left-[7%] lg:right-auto lg:max-w-sm lg:-translate-y-1/2 lg:text-left"
           >
             <p className="lux-track text-[11px] text-[#e9dcc0]/75">{b.eyebrow}</p>
-            <p className="mt-3 font-serif text-[clamp(28px,3vw,44px)] leading-[1.08]">{b.line}</p>
+            <p className="mt-3 font-serif text-[clamp(28px,3vw,44px)] leading-[1.08] [text-shadow:0_2px_18px_rgb(0_0_0/0.45)]">{b.line}</p>
           </div>
         ))}
         <div
@@ -94,7 +104,7 @@ export function PearlJourney({ href }: { href: string }) {
 function Finale({ href, className = '' }: { href: string; className?: string }) {
   return (
     <div className={`px-6 text-center text-[#f7f3e9] ${className}`}>
-      <h2 className="font-serif text-[clamp(36px,5.4vw,84px)] leading-[1.0] tracking-[-0.01em]">
+      <h2 className="font-serif text-[clamp(28px,4.2vw,64px)] leading-[1.05]">
         Nature&rsquo;s Art. <span className="italic text-[#e9dcc0]">Timelessly Yours.</span>
       </h2>
       <Link

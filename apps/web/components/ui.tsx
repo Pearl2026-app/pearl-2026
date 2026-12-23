@@ -24,7 +24,7 @@ export function PageTitle({ eyebrow, title, intro }: { eyebrow?: string; title: 
   return (
     <div className="fade-in max-w-3xl py-6 lg:py-10">
       {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-      <h1 className="font-serif text-[32px] leading-tight text-ink lg:text-[44px]">{title}</h1>
+      <h1 className="font-serif text-[27px] leading-tight text-ink lg:text-[38px]">{title}</h1>
       <span aria-hidden className="mt-5 block h-px w-14 bg-gold" />
       {intro && <div className="font-sub mt-4 text-lg leading-relaxed text-muted">{intro}</div>}
     </div>
