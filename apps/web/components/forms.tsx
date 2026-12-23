@@ -1,11 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '@/lib/api';
 import { attribution, enquireOnWhatsApp } from '@/lib/enquiry';
 import { FormField, Notice, SelectInput, SubmitButton, TextArea, TextInput } from './form-bits';
 import { useSite, useWhatsAppNumber } from './site-context';
 
-const city = () => document.cookie.match(/(?:^|; )sp_city=([^;]+)/)?.[1] || undefined;
+// Browser only (reads the cookie); undefined while rendering on the server.
+const city = () => (typeof document === 'undefined' ? undefined : document.cookie.match(/(?:^|; )sp_city=([^;]+)/)?.[1] || undefined);
 
 /** Contact and bulk-buying forms: saved as an enquiry, then the customer can continue on WhatsApp. */
 export function EnquiryForm({ type, submitLabel, messageLabel }: { type: 'CONTACT' | 'BULK'; submitLabel: string; messageLabel: string }) {
@@ -127,6 +128,9 @@ export function RiderApplyForm() {
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  // The visitor's city (from the cookie) preselected once the page is in the browser.
+  const [riderCity, setRiderCity] = useState('');
+  useEffect(() => setRiderCity(city() ?? ''), []);
   if (done)
     return (
       <Notice tone="success">
@@ -163,7 +167,7 @@ export function RiderApplyForm() {
       </FormField>
       <FormField label="City" error={errors.citySlug} required>
         {(id) => (
-          <SelectInput id={id} name="citySlug" required defaultValue={city() ?? ''}>
+          <SelectInput id={id} name="citySlug" required defaultValue={riderCity} key={riderCity}>
             <option value="" disabled>
               Choose your city
             </option>

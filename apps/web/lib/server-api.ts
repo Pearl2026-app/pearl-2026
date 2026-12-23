@@ -34,11 +34,18 @@ export async function get<T>(path: string, opts: { revalidate?: number; auth?: b
   if (hit) {
     // Stale: answer at once and refresh in the background.
     hit.refreshing ??= fetchJson<T>(path)
-      .then((v) => cache.set(path, { value: v, exp: Date.now() + ttl }))
+      .then((v) => (v === null ? (hit.refreshing = undefined) : cache.set(path, { value: v, exp: Date.now() + ttl })))
       .catch(() => (hit.refreshing = undefined));
     return hit.value as T;
   }
-  const value = await fetchJson<T>(path);
+  // While the API restarts it answers 503 (or not at all): render without the data rather than crash the page.
+  const value = await fetchJson<T>(path).catch((e: unknown) => {
+    console.warn(String(e));
+    return null;
+  });
+  // A failed answer (API restarting or down) is never kept: the next request asks again instead of serving an empty
+  // page for the whole cache lifetime.
+  if (value === null) return null;
   if (cache.size >= MAX) cache.delete(cache.keys().next().value!);
   cache.set(path, { value, exp: now + ttl });
   return value;

@@ -44,6 +44,8 @@ const config: NextConfig = {
         ],
       },
       { source: '/media/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // Hero frames are requested with ?v=FRAMES_V (components/nacre-hero.tsx): a new set gets a new URL.
+      { source: '/nacre/:dir(film|film-wide|pearl)/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

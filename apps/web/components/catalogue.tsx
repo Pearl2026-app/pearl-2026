@@ -54,7 +54,15 @@ export async function Catalogue({
     get<Page<ProductCard>>(`/catalogue/products?${q}`, { revalidate: 60 }),
     get<Filters>(`/catalogue/filters?${facetQ}`, { revalidate: 300 }),
   ]);
-  const page = data!;
+  // The shop's API is briefly unreachable (e.g. while the server restarts): say so instead of crashing the page.
+  if (!data || !filters)
+    return (
+      <div className="border border-line bg-surface p-10 text-center">
+        <p className="font-serif text-2xl">The collection is loading</p>
+        <p className="mt-2 text-sm text-muted">Please refresh the page in a few seconds.</p>
+      </div>
+    );
+  const page = data;
   const pages = Math.max(1, Math.ceil(page.total / page.pageSize));
   const href = (n: number) => {
     const u = new URLSearchParams();
@@ -65,7 +73,7 @@ export async function Catalogue({
   };
   return (
     <div className={editorial ? '' : 'lg:grid lg:grid-cols-[240px_1fr] lg:gap-12'}>
-      <FilterPanel filters={filters!} hide={[...Object.keys(fixed).filter((k) => fixed[k]), 'exclusive']} barOnly={editorial} />
+      <FilterPanel filters={filters} hide={[...Object.keys(fixed).filter((k) => fixed[k]), 'exclusive']} barOnly={editorial} />
       <div>
         <div className="mb-6 flex items-center justify-between gap-3">
           <p className="text-sm text-muted" aria-live="polite">
