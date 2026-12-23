@@ -8,7 +8,9 @@ import { useEffect, useRef, useState } from 'react';
 import s from './nacre-hero.module.css';
 
 const FRAMES = 120;
-const src = (i: number) => `/nacre/pearl/${String(i).padStart(3, '0')}.webp`;
+/** Bumped whenever the frame sets change, so no browser or CDN can show an old set (frames are cached for a year). */
+export const FRAMES_V = '20261223';
+const src = (i: number) => `/nacre/pearl/${String(i).padStart(3, '0')}.webp?v=${FRAMES_V}`;
 /** Height / width of the pearl stills. */
 const ASPECT = 1;
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
@@ -107,7 +109,7 @@ export function NacreHero({
     const sharp = document.createElement('canvas');
     const sctx = sharp.getContext('2d');
     let filmCurrent = -1;
-    const fsrc = (i: number) => `${filmDir}/${String(i).padStart(3, '0')}.webp`;
+    const fsrc = (i: number) => `${filmDir}/${String(i).padStart(3, '0')}.webp?v=${FRAMES_V}`;
     const drawFilm = (i: number) => {
       if (!fc || !fctx || !filmCount || i === filmCurrent) return;
       let img: HTMLImageElement | null = null;
