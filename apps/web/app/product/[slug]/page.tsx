@@ -76,13 +76,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const [p, site] = await Promise.all([load(slug), get<Site>('/site', { revalidate: 300 })]);
   if (!p) notFound();
   const spec: Array<[string, string | number | null]> = [
-    ['Carat', p.caratWeight != null ? `${p.caratWeight} ct` : null],
+    ['Pearls', p.pearlCount != null ? `${p.pearlCount} ${p.pearlCount === 1 ? 'pearl' : 'pearls'}` : null],
+    ['Pearl size', p.sizeMm != null ? `${p.sizeMm} mm` : null],
+    ['Pearl weight', p.caratWeight != null ? `${p.caratWeight} ct` : null],
     ['Shape', p.shape],
     ['Colour', p.colour],
-    ['Pearl size', p.sizeMm != null ? `${p.sizeMm} mm` : null],
     ['Metal', p.metal],
-    ['Net weight', p.netWeight != null ? `${p.netWeight} g` : null],
-    ['Gross weight', p.grossWeight != null ? `${p.grossWeight} g` : null],
+    ['Ring size', p.sizes?.length === 1 ? p.sizes[0].label : null],
+    ['Side stones', p.stoneDetail ?? null],
+    ['Metal weight (net)', p.netWeight != null ? `${p.netWeight} g` : null],
+    ['Total weight (gross)', p.grossWeight != null ? `${p.grossWeight} g` : null],
+    ['Design', p.designCode ?? null],
     ['Origin', p.farm ? `${p.farm.name}, ${p.farm.location}` : null],
     ['Certification', p.certification],
     ['SR code', p.sku],

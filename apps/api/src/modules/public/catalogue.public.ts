@@ -431,6 +431,9 @@ export class PublicCatalogueController {
       certification: p.certification,
       netWeight: p.netWeight ? Number(p.netWeight) : null,
       grossWeight: p.grossWeight ? Number(p.grossWeight) : null,
+      pearlCount: p.pearlCount,
+      designCode: p.designCode,
+      stoneDetail: p.stoneDetail,
       certificateCode: p.certificates[0]?.code ?? p.certificateNumber ?? null,
       /** Lab certificate entered with the piece (number and a PDF or photo of it) */
       certificateNumber: p.certificateNumber,

@@ -158,6 +158,51 @@ export interface StockFix {
   hide?: boolean;
 }
 
+export interface StockDetail extends StockFix {
+  pricePaise: number;
+  wasPrice?: number;
+  wasB2b?: number | null;
+  pcs?: number | null;
+  ringSize?: string | null;
+  stone?: string | null;
+}
+
+/**
+ * Stock-register details on the live shop: the selling price is the sheet's GRAND TOTAL (client, 23 Dec), and the
+ * register's design code, pearl count, side stones and ring size are filled in. A price is changed only while it is
+ * still the first import's; details only where empty.
+ */
+export async function repairStockDetails(prisma: PrismaClient, pieces: StockDetail[]): Promise<void> {
+  let prices = 0;
+  let details = 0;
+  for (let i = 0; i < pieces.length; i += 200) {
+    const batch = pieces.slice(i, i + 200);
+    const bySku = new Map(batch.map((p) => [p.sku, p]));
+    const rows = await prisma.product.findMany({
+      where: { sku: { in: batch.map((p) => p.sku) } },
+      select: { id: true, sku: true, pricePaise: true, b2bPricePaise: true, designCode: true, sizes: true, quantity: true, priceFollowsMetalRate: true },
+    });
+    for (const r of rows) {
+      const p = bySku.get(r.sku)!;
+      const data: Prisma.ProductUpdateInput = {};
+      if (p.wasPrice != null && r.pricePaise === p.wasPrice && p.pricePaise !== r.pricePaise && !r.priceFollowsMetalRate) {
+        data.pricePaise = p.pricePaise;
+        if (r.b2bPricePaise === (p.wasB2b ?? null)) data.b2bPricePaise = null;
+        prices++;
+      }
+      if (r.designCode == null) {
+        data.designCode = p.design ?? null;
+        data.pearlCount = p.pcs ?? null;
+        data.stoneDetail = p.stone ?? null;
+        if (p.ringSize && r.sizes == null) data.sizes = [{ label: p.ringSize, quantity: r.quantity }];
+        details++;
+      }
+      if (Object.keys(data).length) await prisma.product.update({ where: { id: r.id }, data });
+    }
+  }
+  if (prices || details) console.log(`Stock list: ${prices} price(s) set to the sheet's grand total, ${details} piece(s) given register details.`);
+}
+
 /** What the first import wrote as a stock piece's description (an internal register note). */
 export function stockRegisterNote(p: StockFix): string {
   return `From our ready stock register (${p.sku.replace('SPF-', '')}${p.design ? `, design ${p.design}` : ''}). 92.5 sterling silver with a cultured pearl${p.pearlMm ? ` of ${p.pearlMm} mm` : ''}.`;

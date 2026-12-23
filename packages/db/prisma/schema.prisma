@@ -760,6 +760,12 @@ model Product {
   netWeight     Decimal? @db.Decimal(8, 3)
   /// Finished piece weight in grams
   grossWeight   Decimal? @db.Decimal(8, 3)
+  /// Number of pearls in the piece (stock register "Pcs")
+  pearlCount    Int?
+  /// Maker's design code (stock register "Design")
+  designCode    String?
+  /// Side stones as the stock register gives them, e.g. "108 stones · 1.20 mm · 1.58 ct"
+  stoneDetail   String?
 
   // Stock
   stockType  StockType @default(UNIQUE)
