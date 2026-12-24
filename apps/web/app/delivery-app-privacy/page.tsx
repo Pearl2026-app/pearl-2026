@@ -1,7 +1,6 @@
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
-import { get } from '@/lib/server-api';
+import { getSite } from '@/lib/server-api';
 import { meta } from '@/lib/seo';
-import type { Site } from '@/lib/types';
 
 export const metadata = meta({
   title: 'Delivery app privacy policy',
@@ -15,7 +14,7 @@ export const metadata = meta({
  * offline queue on the phone, notifications. The shop's general policy stays under /privacy.
  */
 export default async function DeliveryAppPrivacy() {
-  const site = await get<Site>('/site', { revalidate: 300 });
+  const site = await getSite();
   const s = site?.store;
   return (
     <Container className="max-w-2xl">

@@ -139,6 +139,14 @@ export function Header() {
   const { me, cartCount, openCart } = useSession();
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
+  // A page loaded: forget any automatic retries made by the error page (app/error.tsx).
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('sp_retry');
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);

@@ -34,6 +34,8 @@ export function PearlJourney({ href }: { href: string }) {
     const el = root.current;
     if (!el) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Phones: the pearl moves with the scroll only (no idle drift every frame), which keeps scrolling smooth.
+    const touch = window.matchMedia('(hover: none)').matches;
     let raf = 0;
     let on = false;
     const paint = (t: number) => {
@@ -46,15 +48,16 @@ export function PearlJourney({ href }: { href: string }) {
       // The pearl: centred → close up (to the right on wide screens, words on the left) → back, above the finale.
       const close = smooth(0.2, 0.3, p) * (1 - smooth(0.62, 0.74, p));
       const settle = smooth(0.82, 0.92, p);
-      const s = lerp(1, wide ? 1.45 : 1.3, close) * lerp(1, 0.72, settle);
+      const s = lerp(1, wide ? 1.45 : 1.2, close) * lerp(1, 0.72, settle);
       const x = (wide ? W * 0.18 : 0) * close;
       const y = lerp(0, -H * (wide ? 0.12 : 0.14), settle) + (wide ? 0 : -H * 0.08 * close);
-      const bob = still ? 0 : Math.sin(t / 1600) * 6;
-      const rot = still ? 0 : Math.sin(t / 2600) * 2.5;
+      const idle = still || touch;
+      const bob = idle ? 0 : Math.sin(t / 1600) * 6;
+      const rot = idle ? 0 : Math.sin(t / 2600) * 2.5;
       if (pearl.current) pearl.current.style.transform = `translate3d(${x}px, ${y + bob}px, 0) scale(${s}) rotate(${rot}deg)`;
       // Light passing over the nacre in the "Lustre" beat (and slowly, always).
       if (sheen.current) {
-        const sweep = still ? 0.5 : ((t / 9000) % 1) * 0.5 + smooth(0.46, 0.64, p);
+        const sweep = still ? 0.5 : (touch ? 0 : ((t / 9000) % 1) * 0.5) + smooth(0.46, 0.64, p);
         sheen.current.style.backgroundPosition = `${lerp(140, -40, sweep % 1)}% 0`;
         sheen.current.style.opacity = String(0.35 + 0.4 * windowed(0.46, 0.64, p));
       }
@@ -75,7 +78,7 @@ export function PearlJourney({ href }: { href: string }) {
         f.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         f.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
       }
-      if (on && !still) raf = requestAnimationFrame(paint);
+      if (on && !still && !touch) raf = requestAnimationFrame(paint);
     };
     const io = new IntersectionObserver(([e]) => {
       on = e.isIntersecting;
@@ -95,18 +98,20 @@ export function PearlJourney({ href }: { href: string }) {
   }, []);
 
   return (
-    <section ref={root} aria-label="Nature's art" className="relative h-[400svh]">
+    <section ref={root} aria-label="Nature's art" className="relative h-[300svh] lg:h-[400svh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,rgb(4_22_28/0.45),transparent_75%)]">
         <div className="absolute inset-0 grid place-items-center">
-          <div ref={pearl} className="relative w-[min(62vw,420px)] will-change-transform lg:w-[min(30vw,460px)]">
-            <img src={PEARL} alt="A half-round pearl from our farms" className="block w-full drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
+          <div ref={pearl} className="relative w-[min(52vw,360px)] will-change-transform lg:w-[min(30vw,460px)]">
+            {/* A soft shadow under the pearl, drawn once (a CSS drop-shadow filter would be redrawn as it moves). */}
+            <span aria-hidden className="absolute inset-x-[8%] -bottom-[10%] h-[22%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.45),transparent)]" />
+            <img src={PEARL} alt="A half-round pearl from our farms" className="relative block w-full" />
             {/* Light band clipped to the pearl's own outline. */}
             <div
               ref={sheen}
               aria-hidden
-              className="pointer-events-none absolute inset-0 mix-blend-screen"
+              className="pointer-events-none absolute inset-0"
               style={{
-                backgroundImage: 'linear-gradient(105deg, transparent 40%, rgb(255 250 240 / 0.55) 50%, transparent 60%)',
+                backgroundImage: 'linear-gradient(105deg, transparent 40%, rgb(255 250 240 / 0.35) 50%, transparent 60%)',
                 backgroundSize: '250% 100%',
                 WebkitMaskImage: `url(${PEARL})`,
                 maskImage: `url(${PEARL})`,
@@ -129,10 +134,10 @@ export function PearlJourney({ href }: { href: string }) {
               beats.current[i] = node;
             }}
             style={i ? { opacity: 0, visibility: 'hidden' } : undefined}
-            className="pointer-events-none absolute inset-x-0 bottom-[10%] px-6 text-center text-[#f7f3e9] lg:bottom-auto lg:left-[7%] lg:right-auto lg:top-1/2 lg:max-w-sm lg:-translate-y-1/2 lg:text-left"
+            className="pointer-events-none absolute inset-x-0 bottom-[16%] px-14 text-center lg:px-6 text-[#f7f3e9] lg:bottom-auto lg:left-[7%] lg:right-auto lg:top-1/2 lg:max-w-sm lg:-translate-y-1/2 lg:text-left"
           >
             <p className="lux-track text-[11px] text-[#e9dcc0]/75">{b.eyebrow}</p>
-            <p className="mt-3 font-serif text-[clamp(28px,3vw,44px)] leading-[1.08] [text-shadow:0_2px_18px_rgb(0_0_0/0.45)]">{b.line}</p>
+            <p className="mt-3 font-serif text-[clamp(24px,3vw,44px)] leading-[1.12] [text-shadow:0_2px_18px_rgb(0_0_0/0.45)]">{b.line}</p>
           </div>
         ))}
         <div ref={finale} style={{ opacity: 0, visibility: 'hidden' }} className="absolute inset-x-0 bottom-[9%]">

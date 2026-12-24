@@ -100,11 +100,39 @@ const keep = (name) => {
 };
 Object.keys(parts).forEach(keep);
 
+// Pages need the API: until it answers (it applies database migrations before it listens, and restarts if it stops),
+// visitors get the "Starting up" page, which retries by itself, instead of a page that fails half-way.
+// Once up, three missed checks in a row (a few seconds) count as down, so a busy moment does not shut the shop.
+let apiUp = false;
+let misses = 0;
+const probeApi = () => {
+  const miss = () => {
+    misses++;
+    if (misses >= 3) apiUp = false;
+  };
+  const r = http.get({ socketPath: SOCK.api, path: '/api/v1/health', timeout: 3000 }, (res) => {
+    if (res.statusCode === 200) {
+      apiUp = true;
+      misses = 0;
+    } else miss();
+    res.resume();
+  });
+  r.on('timeout', () => r.destroy());
+  r.on('error', miss);
+};
+probeApi();
+setInterval(probeApi, 1000).unref();
+const isPage = (req) => req.method === 'GET' && !/^\/(api|media|admin|_next)\//.test(req.url ?? '/') && !/\.\w{2,5}(\?|$)/.test(req.url ?? '/');
+
 const target = (url) => (/^\/(api|media)\//.test(url) ? SOCK.api : /^\/admin(\/|\?|$)/.test(url) ? SOCK.admin : SOCK.web);
-const starting = `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="5"><meta name="viewport" content="width=device-width">
+const starting = `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="3"><meta name="viewport" content="width=device-width">
 <body style="font-family:system-ui;padding:3rem;text-align:center;color:#1f2a2b"><h1>Sahyadri Pearls</h1><p>Starting up. This page refreshes by itself.</p></body>`;
 http
   .createServer((req, res) => {
+    if (!apiUp && isPage(req)) {
+      res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '5', 'Cache-Control': 'no-store' });
+      return res.end(starting);
+    }
     const headers = { ...req.headers };
     headers['x-forwarded-for'] ??= req.socket.remoteAddress ?? '';
     headers['x-forwarded-proto'] ??= PUBLIC_URL.startsWith('https://') ? 'https' : 'http';

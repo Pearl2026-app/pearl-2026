@@ -8,8 +8,8 @@ import { Price, ProductGrid } from '@/components/product-card';
 import { Breadcrumbs, Container, SectionHeading } from '@/components/ui';
 import { sizeGuideKind, SPEC_GUIDE_ANCHOR } from '@/lib/guides';
 import { breadcrumbJsonLd, JsonLd, meta, productDescription, productJsonLd } from '@/lib/seo';
-import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
-import type { ProductDetail, Site } from '@/lib/types';
+import { cityFromCookie, get, pinFromCookie, getSite } from '@/lib/server-api';
+import type { ProductDetail } from '@/lib/types';
 import { isFarmLogo } from '@/lib/farm-image';
 
 async function load(slug: string) {
@@ -74,7 +74,7 @@ function Stars({ value }: { value: number }) {
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [p, site] = await Promise.all([load(slug), get<Site>('/site', { revalidate: 300 })]);
+  const [p, site] = await Promise.all([load(slug), getSite()]);
   if (!p) notFound();
   const spec: Array<[string, string | number | null]> = [
     ['Pearls', p.pearlCount != null ? `${p.pearlCount} ${p.pearlCount === 1 ? 'pearl' : 'pearls'}` : null],
