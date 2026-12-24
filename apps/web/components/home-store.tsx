@@ -183,13 +183,13 @@ export function CategoryTiles({
         ? 'lg:grid-cols-5'
         : 'lg:grid-cols-4'
     : tiles.length === 3
-      ? 'lg:grid-cols-3'
+      ? 'lg:grid-cols-3 lg:mx-auto lg:max-w-4xl'
       : tiles.length >= 5
         ? 'lg:grid-cols-5'
         : 'lg:grid-cols-4';
   return (
     <ul
-      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-5'} ${cols}`}
+      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 ${tiles.length === 3 && !compact ? "" : "lg:mx-0"} lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-5'} ${cols}`}
     >
       {tiles.map((t, k) => {
         const id = `shell-${k}`;

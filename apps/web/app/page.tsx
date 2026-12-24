@@ -118,8 +118,10 @@ export default async function HomePage() {
   ];
   const categoryTiles = wanted.flatMap(([slug, label]) => {
     const c = cats?.find((x) => x.slug === slug);
+    // Only categories with a real photo of one of our pieces get a bubble (no drawn placeholders); a category joins
+    // by itself once its pieces have photos.
     const image = own[slug] ?? null;
-    return c ? [{ label, href: `/jewellery/${slug}`, image }] : [];
+    return c && image ? [{ label, href: `/jewellery/${slug}`, image }] : [];
   });
   const loved = oneEach.slice(0, 10);
   const crown = signature.find((p) => p.sku === 'SP-JRP-01-1');
