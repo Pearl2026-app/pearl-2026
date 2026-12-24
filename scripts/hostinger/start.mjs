@@ -102,14 +102,23 @@ Object.keys(parts).forEach(keep);
 
 // Pages need the API: until it answers (it applies database migrations before it listens, and restarts if it stops),
 // visitors get the "Starting up" page, which retries by itself, instead of a page that fails half-way.
+// Once up, three missed checks in a row (a few seconds) count as down, so a busy moment does not shut the shop.
 let apiUp = false;
+let misses = 0;
 const probeApi = () => {
+  const miss = () => {
+    misses++;
+    if (misses >= 3) apiUp = false;
+  };
   const r = http.get({ socketPath: SOCK.api, path: '/api/v1/health', timeout: 3000 }, (res) => {
-    apiUp = res.statusCode === 200;
+    if (res.statusCode === 200) {
+      apiUp = true;
+      misses = 0;
+    } else miss();
     res.resume();
   });
   r.on('timeout', () => r.destroy());
-  r.on('error', () => (apiUp = false));
+  r.on('error', miss);
 };
 probeApi();
 setInterval(probeApi, 1000).unref();
