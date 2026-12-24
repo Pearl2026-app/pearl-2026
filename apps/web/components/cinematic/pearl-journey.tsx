@@ -26,6 +26,8 @@ export function PearlJourney({ href }: { href: string }) {
   const root = useRef<HTMLElement>(null);
   const pearl = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLDivElement>(null);
+  const setting = useRef<SVGGElement>(null);
+  const cap = useRef<SVGGElement>(null);
   const beats = useRef<Array<HTMLDivElement | null>>([]);
   const finale = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
@@ -61,6 +63,11 @@ export function PearlJourney({ href }: { href: string }) {
         sheen.current.style.backgroundPosition = `${lerp(140, -40, sweep % 1)}% 0`;
         sheen.current.style.opacity = String(0.35 + 0.4 * windowed(0.46, 0.64, p));
       }
+      // Craft: a gold cap and bail settle onto the pearl and a chain appears, so the pearl becomes a pendant, and
+      // stays one through the closing line.
+      const craft = smooth(0.66, 0.76, p);
+      if (setting.current) setting.current.style.opacity = String(craft);
+      if (cap.current) cap.current.style.transform = `translateY(${((1 - craft) * -60).toFixed(1)}px)`;
       BEATS.forEach((b, i) => {
         const node = beats.current[i];
         if (!node) return;
@@ -105,6 +112,7 @@ export function PearlJourney({ href }: { href: string }) {
             {/* A soft shadow under the pearl, drawn once (a CSS drop-shadow filter would be redrawn as it moves). */}
             <span aria-hidden className="absolute inset-x-[8%] -bottom-[10%] h-[22%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.45),transparent)]" />
             <img src={PEARL} alt="A half-round pearl from our farms" className="relative block w-full" />
+            <PendantSetting groupRef={setting} capRef={cap} />
             {/* Light band clipped to the pearl's own outline. */}
             <div
               ref={sheen}
@@ -155,5 +163,50 @@ export function PearlJourney({ href }: { href: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The pendant setting drawn over the pearl photo (same box: 1000 × 762, the pearl's top at x 500, y ≈ 8): a gold
+ * cap with milgrain, a bail, and a fine chain rising out of frame.
+ */
+function PendantSetting({ groupRef, capRef }: { groupRef: React.Ref<SVGGElement>; capRef: React.Ref<SVGGElement> }) {
+  return (
+    <svg aria-hidden viewBox="0 0 1000 762" overflow="visible" className="pointer-events-none absolute inset-0 h-full w-full">
+      <defs>
+        <linearGradient id="pj-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff1c4" />
+          <stop offset="0.35" stopColor="#e2b85a" />
+          <stop offset="0.7" stopColor="#a87926" />
+          <stop offset="1" stopColor="#f3d68c" />
+        </linearGradient>
+        <linearGradient id="pj-chain" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#f0d28a" />
+          <stop offset="1" stopColor="#c9962f" stopOpacity="0.6" />
+        </linearGradient>
+      </defs>
+      <g ref={groupRef} style={{ opacity: 0 }}>
+        {/* Chain: two strands from the bail, rising out of the frame. */}
+        <g fill="none" stroke="url(#pj-chain)" strokeWidth="7" strokeLinecap="round" strokeDasharray="16 7">
+          <path d="M 500 -128 C 440 -420, 300 -900, 120 -1700" />
+          <path d="M 500 -128 C 560 -420, 700 -900, 880 -1700" />
+        </g>
+        <g ref={capRef}>
+          {/* Bail */}
+          <ellipse cx="500" cy="-82" rx="30" ry="46" fill="none" stroke="url(#pj-gold)" strokeWidth="14" />
+          {/* Cap hugging the top of the pearl */}
+          <path
+            d="M 368 46 C 400 6, 450 -16, 500 -18 C 550 -16, 600 6, 632 46 C 600 30, 552 18, 500 18 C 448 18, 400 30, 368 46 Z"
+            fill="url(#pj-gold)"
+            stroke="#8a6418"
+            strokeWidth="2"
+          />
+          <path d="M 466 -18 L 470 -40 L 530 -40 L 534 -18 Z" fill="url(#pj-gold)" stroke="#8a6418" strokeWidth="2" />
+          {[392, 420, 448, 476, 500, 524, 552, 580, 608].map((x, i) => (
+            <circle key={x} cx={x} cy={[34, 20, 10, 4, 2, 4, 10, 20, 34][i]} r="4.5" fill="#fff3cf" opacity="0.9" />
+          ))}
+        </g>
+      </g>
+    </svg>
   );
 }
