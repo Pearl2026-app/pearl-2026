@@ -73,7 +73,7 @@ export default async function HomePage() {
   const catPieces = await Promise.all(
     catSlugs.map((slug) =>
       get<{ items: ProductCard[] }>(
-        `/catalogue/products?${new URLSearchParams({ category: slug, pageSize: '12', inStock: 'true', ...Object.fromEntries(where) })}`,
+        `/catalogue/products?${new URLSearchParams({ category: slug, pageSize: '40', inStock: 'true', ...Object.fromEntries(where) })}`,
         { revalidate: 300 },
       ),
     ),
@@ -98,7 +98,15 @@ export default async function HomePage() {
   // Shop by category: the client's own photographs where they exist, otherwise the category's picture.
   const photo = (p?: ProductCard) => (p?.images[0] ? (p.images[0].variants?.['800'] ?? p.images[0].url) : null);
   const own: Record<string, string | null> = Object.fromEntries(
-    catSlugs.map((slug, k) => [slug, photo(catPieces[k]?.items.find((p) => p.images.length))]),
+    // The client's own photos only (sample pieces carry Unsplash stock photos), and not the piece the Signature tile shows.
+    catSlugs.map((slug, k) => [
+      slug,
+      photo(
+        catPieces[k]?.items.find(
+          (p) => p.images.length && !/images\.unsplash\.com/.test(p.images[0]!.url) && p.collection?.slug !== 'signature',
+        ) ?? catPieces[k]?.items.find((p) => p.images.length && !/images\.unsplash\.com/.test(p.images[0]!.url)),
+      ),
+    ]),
   );
   own.rings ??= img(ring);
   own.earrings ??= img(earring);
