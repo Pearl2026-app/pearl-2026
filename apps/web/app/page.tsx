@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { OceanExperience, type FeaturedPiece } from '@/components/cinematic/ocean-experience';
 import { PearlJourney } from '@/components/cinematic/pearl-journey';
+import { isFarmLogo } from '@/lib/farm-image';
 import { formatINR } from '@sahyadri/shared';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
 import { LocationGate } from '@/components/location-gate';
@@ -67,6 +68,16 @@ export default async function HomePage() {
     get<Site>('/site', { revalidate: 300 }),
     get<Array<{ slug: string; imageUrl: string | null }>>('/catalogue/categories', { revalidate: 300 }),
   ]);
+  // A real piece's photo for each category bubble (client, 24 Dec), not the category's stock picture.
+  const catSlugs = ['necklaces', 'earrings', 'rings', 'bracelets'];
+  const catPieces = await Promise.all(
+    catSlugs.map((slug) =>
+      get<{ items: ProductCard[] }>(
+        `/catalogue/products?${new URLSearchParams({ category: slug, pageSize: '12', inStock: 'true', ...Object.fromEntries(where) })}`,
+        { revalidate: 300 },
+      ),
+    ),
+  );
   if (!h) return null;
   const trust = h.blocks['home.trust'];
   const cta = h.blocks['home.custom_cta'];
@@ -85,7 +96,12 @@ export default async function HomePage() {
   const earring = oneEach.find(isEarring);
 
   // Shop by category: the client's own photographs where they exist, otherwise the category's picture.
-  const own: Record<string, string | null> = { rings: img(ring), earrings: img(earring) };
+  const photo = (p?: ProductCard) => (p?.images[0] ? (p.images[0].variants?.['800'] ?? p.images[0].url) : null);
+  const own: Record<string, string | null> = Object.fromEntries(
+    catSlugs.map((slug, k) => [slug, photo(catPieces[k]?.items.find((p) => p.images.length))]),
+  );
+  own.rings ??= img(ring);
+  own.earrings ??= img(earring);
   const wanted: Array<[slug: string, label: string]> = [
     ['necklaces', 'Necklaces'],
     ['earrings', 'Earrings'],
@@ -94,8 +110,8 @@ export default async function HomePage() {
   ];
   const categoryTiles = wanted.flatMap(([slug, label]) => {
     const c = cats?.find((x) => x.slug === slug);
-    const image = own[slug] ?? c?.imageUrl;
-    return c && image ? [{ label, href: `/jewellery/${slug}`, image }] : [];
+    const image = own[slug] ?? null;
+    return c ? [{ label, href: `/jewellery/${slug}`, image }] : [];
   });
   const loved = oneEach.slice(0, 10);
   const crown = signature.find((p) => p.sku === 'SP-JRP-01-1');
@@ -237,32 +253,27 @@ export default async function HomePage() {
         </Container>
       )}
 
-      {/* Shop by farm: shown only for farms the owner has added, so customers can start from the farm they trust. */}
+      {/* Our pearl farms: each farm's own logo on a white disc, linking to its page. */}
       {(h.farms?.length ?? 0) > 0 && (
         <Container className="pt-16 lg:pt-24">
-          <CenterHeading title="Shop by farm" sub="Start from the farm you trust" />
-          <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:px-0">
+          <CenterHeading title="Our pearl farms" sub="The farms our pearls come from" />
+          <ul className="no-scrollbar -mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-wrap lg:justify-center lg:gap-x-8 lg:gap-y-10 lg:overflow-visible lg:px-0">
             {h.farms!.map((f) => (
-              <li key={f.slug} className="w-[62%] shrink-0 snap-start sm:w-[40%] lg:w-auto">
-                <Link href={`/jewellery?farm=${encodeURIComponent(f.slug)}`} className="group block">
-                  <span className="nacre block aspect-[4/3] overflow-hidden rounded-md">
+              <li key={f.slug} className="w-[120px] shrink-0 snap-start lg:w-[148px]">
+                <Link href={`/our-farm/${encodeURIComponent(f.slug)}`} className="group flex flex-col items-center text-center">
+                  <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#fffefb] shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] ring-1 ring-line transition-transform duration-500 group-hover:-translate-y-1">
                     {f.heroImageUrl && (
                       <img
                         src={f.heroImageUrl}
-                        alt=""
+                        alt={`${f.name} logo`}
                         loading="lazy"
-                        width={480}
-                        height={360}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        width={160}
+                        height={160}
+                        className={isFarmLogo(f.heroImageUrl) ? 'h-[82%] w-[82%] object-contain' : 'h-full w-full object-cover'}
                       />
                     )}
                   </span>
-                  <span className="mt-3 block font-serif text-lg text-ink group-hover:text-gold">
-                    {f.name}
-                  </span>
-                  <span className="block text-[13px] text-muted">
-                    {f.location} · {f.productCount} {f.productCount === 1 ? 'piece' : 'pieces'}
-                  </span>
+                  <span className="mt-3 block text-[14px] leading-snug text-ink group-hover:text-gold">{f.name}</span>
                 </Link>
               </li>
             ))}

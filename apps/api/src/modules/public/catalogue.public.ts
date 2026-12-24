@@ -55,7 +55,7 @@ export const CARD_SELECT = {
   publishedAt: true,
   isExclusive: true,
   videoUrl: true,
-  farm: { select: { name: true, slug: true } },
+  farm: { select: { name: true, slug: true, isActive: true } },
   collection: { select: { name: true, slug: true } },
   category: { select: { name: true, slug: true } },
   images: { orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }], take: 2, select: { url: true, variants: true, alt: true, width: true, height: true } },
@@ -87,7 +87,7 @@ export function toCard(p: CardRow) {
     videoUrl: p.videoUrl,
     isSold: sold,
     available,
-    farm: p.farm,
+    farm: p.farm?.isActive ? { name: p.farm.name, slug: p.farm.slug } : null,
     collection: p.collection,
     category: p.category,
     images: p.images,
@@ -357,7 +357,7 @@ export class PublicCatalogueController {
       this.prisma.product.groupBy({ by: ['categoryId'], where, _count: { _all: true } }),
     ]);
     const [farmRows, colRows, catRows] = await Promise.all([
-      this.prisma.farm.findMany({ where: { id: { in: farms.map((f) => f.farmId!).filter(Boolean) } }, select: { id: true, name: true, slug: true } }),
+      this.prisma.farm.findMany({ where: { id: { in: farms.map((f) => f.farmId!).filter(Boolean) }, isActive: true }, select: { id: true, name: true, slug: true } }),
       this.prisma.collection.findMany({ where: { id: { in: collections.map((c) => c.collectionId!).filter(Boolean) }, isActive: true }, select: { id: true, name: true, slug: true } }),
       this.prisma.category.findMany({ where: { id: { in: categories.map((c) => c.categoryId) } }, select: { id: true, name: true, slug: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } }),
     ]);
@@ -381,7 +381,7 @@ export class PublicCatalogueController {
       where: { slug, status: 'PUBLISHED', archivedAt: null },
       include: {
         images: { orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }] },
-        farm: { select: { name: true, slug: true, location: true, summary: true, story: true, heroImageUrl: true } },
+        farm: { select: { name: true, slug: true, location: true, summary: true, story: true, heroImageUrl: true, isActive: true } },
         vendor: { select: { isActive: true, cities: { select: { cityId: true } } } },
         franchise: { select: { isActive: true, cityId: true, pincodes: true, cities: { select: { cityId: true } } } },
         collection: { select: { name: true, slug: true } },
@@ -440,7 +440,8 @@ export class PublicCatalogueController {
       certificateUrl: p.certificateUrl,
       videoUrl: p.videoUrl,
       images: p.images.map((i) => ({ url: i.url, variants: i.variants, alt: i.alt ?? p.name, kind: i.kind, width: i.width, height: i.height })),
-      farm: p.farm,
+      // A farm taken off the shop is not named on its pieces.
+      farm: p.farm?.isActive ? { ...p.farm, isActive: undefined } : null,
       /** A unique piece in someone else's checkout right now. */
       reserved,
       // A franchise's own piece: only in its area (its PIN codes, or its cities when no PIN code is known).

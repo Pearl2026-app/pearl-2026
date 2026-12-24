@@ -1,75 +1,121 @@
 'use client';
-// The journey of a pearl (Dec 2026): a pinned 3D film from a single pearl in dark water, to its nacre up close,
-// to bands of light that draw out into a gold chain, and the finished pendant under studio light.
+// The journey of a pearl (Dec 2026): a pinned scroll story around a photograph of one of our own pearls (a
+// half-round from our farms; client, 24 Dec). It replaces the 3D pendant, which read as plastic: the pearl rests in
+// the water, comes up close, light passes over its nacre, and it settles above the closing line.
 import Link from 'next/link';
-import { useCallback, useRef } from 'react';
-import { smooth, useCinematic, windowed } from './use-cinematic';
+import { useEffect, useRef } from 'react';
+import { FRAMES_V } from '../nacre-hero';
+
+const PEARL = `/nacre/pearl-real.webp?v=${FRAMES_V}`;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (a: number, b: number, p: number) => {
+  const t = clamp((p - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const windowed = (a: number, b: number, p: number) => smooth(a, a + 0.05, p) * (1 - smooth(b - 0.05, b, p));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const BEATS: Array<{ at: [number, number]; eyebrow: string; line: string }> = [
-  { at: [0.0, 0.17], eyebrow: 'The journey of a pearl', line: 'It begins as a single, quiet sphere.' },
-  { at: [0.22, 0.37], eyebrow: 'Up close', line: 'Nacre, laid down in thousands of fine layers.' },
-  { at: [0.42, 0.57], eyebrow: 'Lustre', line: 'Each layer turns the light a little.' },
-  { at: [0.62, 0.78], eyebrow: 'Craft', line: 'Then it meets gold.' },
+  { at: [0.0, 0.2], eyebrow: 'The journey of a pearl', line: 'It begins inside a living mussel.' },
+  { at: [0.24, 0.42], eyebrow: 'Up close', line: 'Nacre, laid down in thousands of fine layers.' },
+  { at: [0.46, 0.64], eyebrow: 'Lustre', line: 'Each layer turns the light a little.' },
+  { at: [0.68, 0.82], eyebrow: 'Craft', line: 'Then it is crafted into jewellery.' },
 ];
 
 export function PearlJourney({ href }: { href: string }) {
+  const root = useRef<HTMLElement>(null);
+  const pearl = useRef<HTMLDivElement>(null);
+  const sheen = useRef<HTMLDivElement>(null);
   const beats = useRef<Array<HTMLDivElement | null>>([]);
   const finale = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
 
-  const paint = useCallback((p: number) => {
-    BEATS.forEach((b, i) => {
-      const el = beats.current[i];
-      if (!el) return;
-      const o = i === 0 ? 1 - smooth(b.at[1] - 0.04, b.at[1], p) : windowed(b.at[0], b.at[1], p);
-      el.style.opacity = String(o);
-      el.style.transform = `translate3d(0, ${((1 - o) * 14).toFixed(1)}px, 0)`;
-      el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let on = false;
+    const paint = (t: number) => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const H = window.innerHeight;
+      const W = window.innerWidth;
+      const wide = W >= 1024;
+      const p = clamp(-r.top / Math.max(1, r.height - H));
+      // The pearl: centred → close up (to the right on wide screens, words on the left) → back, above the finale.
+      const close = smooth(0.2, 0.3, p) * (1 - smooth(0.62, 0.74, p));
+      const settle = smooth(0.82, 0.92, p);
+      const s = lerp(1, wide ? 1.45 : 1.3, close) * lerp(1, 0.72, settle);
+      const x = (wide ? W * 0.18 : 0) * close;
+      const y = lerp(0, -H * (wide ? 0.12 : 0.14), settle) + (wide ? 0 : -H * 0.08 * close);
+      const bob = still ? 0 : Math.sin(t / 1600) * 6;
+      const rot = still ? 0 : Math.sin(t / 2600) * 2.5;
+      if (pearl.current) pearl.current.style.transform = `translate3d(${x}px, ${y + bob}px, 0) scale(${s}) rotate(${rot}deg)`;
+      // Light passing over the nacre in the "Lustre" beat (and slowly, always).
+      if (sheen.current) {
+        const sweep = still ? 0.5 : ((t / 9000) % 1) * 0.5 + smooth(0.46, 0.64, p);
+        sheen.current.style.backgroundPosition = `${lerp(140, -40, sweep % 1)}% 0`;
+        sheen.current.style.opacity = String(0.35 + 0.4 * windowed(0.46, 0.64, p));
+      }
+      BEATS.forEach((b, i) => {
+        const node = beats.current[i];
+        if (!node) return;
+        const o = i === 0 ? 1 - smooth(b.at[1] - 0.04, b.at[1], p) : windowed(b.at[0], b.at[1], p);
+        node.style.opacity = String(o);
+        node.style.transform = `translate3d(0, ${((1 - o) * 14).toFixed(1)}px, 0)`;
+        node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      });
+      if (shade.current) shade.current.style.opacity = String(close);
+      const f = finale.current;
+      if (f) {
+        const o = smooth(0.86, 0.94, p);
+        f.style.opacity = String(o);
+        f.style.transform = `translate3d(0, ${((1 - o) * 18).toFixed(1)}px, 0)`;
+        f.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+        f.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      }
+      if (on && !still) raf = requestAnimationFrame(paint);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      if (on && !raf) raf = requestAnimationFrame(paint);
     });
-    // Shade behind the words while the pearl is in close-up (left on wide screens, along the bottom on phones).
-    if (shade.current) shade.current.style.opacity = String(smooth(0.17, 0.24, p) * (1 - smooth(0.76, 0.82, p)));
-    const f = finale.current;
-    if (f) {
-      const o = smooth(0.86, 0.94, p);
-      f.style.opacity = String(o);
-      f.style.transform = `translate3d(0, ${((1 - o) * 18).toFixed(1)}px, 0)`;
-      f.style.visibility = o < 0.01 ? 'hidden' : 'visible';
-      f.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
-    }
+    io.observe(el);
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    raf = requestAnimationFrame(paint);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
-
-  const { root, canvas, mode, ready } = useCinematic({
-    onScroll: paint,
-    load: async (cv, quality) => {
-      const { createPearlScene } = await import('./pearl-scene');
-      return createPearlScene(cv, { quality, onFrame: paint });
-    },
-  });
-
-  if (mode === 'static') {
-    return (
-      <section aria-label="Nature's art" className="relative overflow-hidden bg-[#082b34] text-[#f7f3e9]">
-        <img
-          src="/cinematic/pearl-necklace.webp"
-          alt="A pearl pendant on a gold chain"
-          loading="lazy"
-          className="mx-auto block h-[80svh] w-full max-w-5xl object-cover"
-        />
-        <Finale href={href} className="absolute inset-x-0 bottom-[8%]" />
-      </section>
-    );
-  }
 
   return (
     <section ref={root} aria-label="Nature's art" className="relative h-[400svh]">
-      {/* 4 screens long, on the page's own sea; a soft pool of shade (clear at the edges, so no seam) behind the pendant. */}
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,rgb(4_22_28/0.5),transparent_75%)]">
-        <canvas
-          ref={canvas}
-          aria-hidden
-          className="absolute inset-0 h-full w-full"
-          style={{ opacity: ready ? 1 : 0, transition: 'opacity 1.2s var(--ease-silk)' }}
-        />
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,rgb(4_22_28/0.45),transparent_75%)]">
+        <div className="absolute inset-0 grid place-items-center">
+          <div ref={pearl} className="relative w-[min(62vw,420px)] will-change-transform lg:w-[min(30vw,460px)]">
+            <img src={PEARL} alt="A half-round pearl from our farms" className="block w-full drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
+            {/* Light band clipped to the pearl's own outline. */}
+            <div
+              ref={sheen}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 mix-blend-screen"
+              style={{
+                backgroundImage: 'linear-gradient(105deg, transparent 40%, rgb(255 250 240 / 0.55) 50%, transparent 60%)',
+                backgroundSize: '250% 100%',
+                WebkitMaskImage: `url(${PEARL})`,
+                maskImage: `url(${PEARL})`,
+                WebkitMaskSize: '100% 100%',
+                maskSize: '100% 100%',
+              }}
+            />
+          </div>
+        </div>
         <div
           ref={shade}
           aria-hidden
@@ -79,40 +125,30 @@ export function PearlJourney({ href }: { href: string }) {
         {BEATS.map((b, i) => (
           <div
             key={b.line}
-            ref={(el) => {
-              beats.current[i] = el;
+            ref={(node) => {
+              beats.current[i] = node;
             }}
             style={i ? { opacity: 0, visibility: 'hidden' } : undefined}
-            className="pointer-events-none absolute inset-x-0 bottom-[10%] px-6 text-center text-[#f7f3e9] lg:bottom-auto lg:top-1/2 lg:left-[7%] lg:right-auto lg:max-w-sm lg:-translate-y-1/2 lg:text-left"
+            className="pointer-events-none absolute inset-x-0 bottom-[10%] px-6 text-center text-[#f7f3e9] lg:bottom-auto lg:left-[7%] lg:right-auto lg:top-1/2 lg:max-w-sm lg:-translate-y-1/2 lg:text-left"
           >
             <p className="lux-track text-[11px] text-[#e9dcc0]/75">{b.eyebrow}</p>
             <p className="mt-3 font-serif text-[clamp(28px,3vw,44px)] leading-[1.08] [text-shadow:0_2px_18px_rgb(0_0_0/0.45)]">{b.line}</p>
           </div>
         ))}
-        <div
-          ref={finale}
-          style={{ opacity: 0, visibility: 'hidden' }}
-          className="absolute inset-x-0 bottom-[7%]"
-        >
-          <Finale href={href} />
+        <div ref={finale} style={{ opacity: 0, visibility: 'hidden' }} className="absolute inset-x-0 bottom-[9%]">
+          <div className="px-6 text-center text-[#f7f3e9]">
+            <h2 className="font-serif text-[clamp(28px,4.2vw,64px)] leading-[1.05]">
+              Nature&rsquo;s Art. <span className="italic text-[#e9dcc0]">Timelessly Yours.</span>
+            </h2>
+            <Link
+              href={href}
+              className="lux-track mt-7 inline-flex min-h-11 items-center border border-[#e9dcc0]/60 px-8 text-[11px] text-[#f7f3e9] transition-colors duration-500 hover:bg-[#e9dcc0] hover:text-ink"
+            >
+              Discover the collection
+            </Link>
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function Finale({ href, className = '' }: { href: string; className?: string }) {
-  return (
-    <div className={`px-6 text-center text-[#f7f3e9] ${className}`}>
-      <h2 className="font-serif text-[clamp(28px,4.2vw,64px)] leading-[1.05]">
-        Nature&rsquo;s Art. <span className="italic text-[#e9dcc0]">Timelessly Yours.</span>
-      </h2>
-      <Link
-        href={href}
-        className="lux-track mt-7 inline-flex min-h-11 items-center border border-[#e9dcc0]/60 px-8 text-[11px] text-[#f7f3e9] transition-colors duration-500 hover:bg-[#e9dcc0] hover:text-ink"
-      >
-        Discover the collection
-      </Link>
-    </div>
   );
 }

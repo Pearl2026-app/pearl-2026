@@ -17,7 +17,7 @@ export default async function ContactPage() {
       <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
         <div className="flex flex-col gap-6">
           <div>
-            <p className="eyebrow mb-1">Visit</p>
+            <p className="eyebrow mb-1">Registered office</p>
             <address className="not-italic">{c.address ?? site.store.address}</address>
             {c.hours && <p className="mt-1 text-sm text-muted">{c.hours}</p>}
           </div>
@@ -25,6 +25,7 @@ export default async function ContactPage() {
             <p className="eyebrow mb-1">Call or email</p>
             <p><a href={`tel:${site.store.phone}`} className="hover:text-accent">{c.phone ?? site.store.phone}</a></p>
             <p><a href={`mailto:${site.store.email}`} className="hover:text-accent">{c.email ?? site.store.email}</a></p>
+            {c.whatsapp && <p className="mt-1 text-sm text-muted">WhatsApp {c.whatsapp}</p>}
           </div>
           <EnquireButton enquiry={{ type: 'CONTACT', message: 'I have a question.' }} label="Message us on WhatsApp" className="self-start" />
           {c.mapEmbedUrl && <iframe title="Map to Sahyadri Pearls" src={c.mapEmbedUrl} loading="lazy" className="aspect-[4/3] w-full border border-line" referrerPolicy="no-referrer-when-downgrade" />}

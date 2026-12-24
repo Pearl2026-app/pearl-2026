@@ -8,12 +8,8 @@ export const metadata = meta({ title: 'Pearl Jewellery', description: 'Necklaces
 
 export default async function JewelleryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
-  // The Exclusive page is retired: its old links land on the full collection (the pieces stay in it).
-  if (sp.exclusive !== undefined) {
-    const rest = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (k !== 'exclusive' && typeof v === 'string') rest.set(k, v);
-    redirect(rest.size ? `/jewellery?${rest}` : '/jewellery');
-  }
+  // Old Exclusive links land on the Exclusive page (coming soon).
+  if (sp.exclusive !== undefined) redirect('/exclusive');
   return (
     <Container>
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Jewellery' }]} />

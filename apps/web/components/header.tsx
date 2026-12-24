@@ -15,6 +15,7 @@ const NAV = [
   { href: '/', label: 'Home' },
   { href: '/jewellery', label: 'Jewellery', mega: true },
   { href: '/our-farm', label: 'Shop by Farm' },
+  { href: '/exclusive', label: 'Exclusive' },
   { href: '/customized-jewellery', label: 'Customized Jewellery' },
   { href: '/business', label: 'B2B' },
 ];

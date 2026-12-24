@@ -14,6 +14,18 @@ const canon = (v: unknown): unknown =>
       : v;
 const same = (a: unknown, b: unknown) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
+/** The client's company details (Sahyadri Pearls Information Sheet, 24 Dec 2026). */
+export const COMPANY = {
+  legalName: 'Sahyadri Pearl Farming',
+  address: 'Survey No. 106/11, Village Latawan, Mandangad, Ratnagiri, Maharashtra 415202',
+  gstin: '27EFIPS4923B1ZD',
+  phone: '+918468903994',
+  phoneDisplay: '+91 84689 03994',
+  email: 'admin@sahyadripearls.com',
+  whatsapp: '+918485088830',
+  whatsappDisplay: '+91 84850 88830',
+};
+
 /** [key, what the seed first wrote, what the copy pack says]. */
 const BLOCKS: Array<[string, unknown, unknown]> = [
   [
@@ -79,7 +91,37 @@ const BLOCKS: Array<[string, unknown, unknown]> = [
       imageUrl: '/media/samples/farm-mulshi.svg',
     },
   ],
+  // The client's real address and contact details (Information Sheet, 24 Dec), in place of the Pune placeholders.
+  [
+    'footer.about',
+    {
+      body: 'We are pearl farmers. We cultivate genuine pearls within living mussels, each developing over 2+ years, and bring them into our jewellery.',
+      address: 'Prabhat Road, Erandwane, Pune 411004, Maharashtra',
+    },
+    {
+      body: 'We are pearl farmers. We cultivate genuine pearls within living mussels, each developing over 2+ years, and bring them into our jewellery.',
+      address: COMPANY.address,
+    },
+  ],
+  [
+    'contact.info',
+    {
+      phone: '+91 98000 00000',
+      email: 'care@sahyadripearls.test',
+      address: 'Prabhat Road, Erandwane, Pune 411004, Maharashtra',
+      hours: 'Mon–Sat, 10 am – 7 pm',
+      mapEmbedUrl: 'https://www.google.com/maps?q=Prabhat+Road+Pune&output=embed',
+    },
+    {
+      phone: COMPANY.phoneDisplay,
+      email: COMPANY.email,
+      whatsapp: COMPANY.whatsappDisplay,
+      address: `${COMPANY.legalName}, ${COMPANY.address}`,
+      mapEmbedUrl: 'https://www.google.com/maps?q=Latawan,+Mandangad,+Ratnagiri,+Maharashtra+415202&output=embed',
+    },
+  ],
 ];
+
 
 const ABOUT = `## About Sahyadri Pearls
 
@@ -105,7 +147,29 @@ After harvest, each pearl is cleaned, assessed and selected for its individual c
 
 [Discover how we farm pearls](/our-farm) · [Explore the collection](/collections/signature)
 
-**Address:** Prabhat Road, Erandwane, Pune 411004, Maharashtra`;
+### Our franchise partners
+
+- **Ojasni Pearls**, Malvan, Ratnagiri
+- **Pearlvista Pearls**, Varanasi and Delhi
+- **Swamiraj Pearls**, Pune
+- **Raindrop Pearls**, Pune
+- **Shree Pearls**, Virar, Mumbai
+- **Nyra Pearls**, Pune
+
+### Company details
+
+**${COMPANY.legalName}**
+
+**Registered office:** ${COMPANY.address}
+
+**GSTIN:** ${COMPANY.gstin}
+
+**Customer care:** ${COMPANY.phoneDisplay} · [${COMPANY.email}](mailto:${COMPANY.email})
+
+**WhatsApp:** ${COMPANY.whatsappDisplay}`;
+
+/** The about page as the copy pack first had it (Pune placeholder address), so it can be moved on to the real one. */
+const ABOUT_V1 = ABOUT.slice(0, ABOUT.indexOf('### Our franchise partners')) + '**Address:** Prabhat Road, Erandwane, Pune 411004, Maharashtra';
 
 /** [slug, what the seed first wrote, what the copy pack says]. */
 const PAGES: Array<[string, string, string]> = [
@@ -119,6 +183,9 @@ const PAGES: Array<[string, string, string]> = [
     '## Our Story\n\nSahyadri Pearls began on the banks of the Mulshi reservoir, with a simple idea: every pearl should have a birthplace you can name.\n\nToday we work with farms in the Sahyadri hills and on the Konkan coast. We grade every pearl by hand, set it with local craftspeople, and send it to you with a certificate that traces it back to the water it grew in.',
     ABOUT.replace('## About Sahyadri Pearls', '## Our Story'),
   ],
+  // The pages as the first copy-pack update left them, with the Pune placeholder address.
+  ['about', ABOUT_V1, ABOUT],
+  ['our-story', ABOUT_V1.replace('## About Sahyadri Pearls', '## Our Story'), ABOUT.replace('## About Sahyadri Pearls', '## Our Story')],
 ];
 
 export async function refreshCopyPack(prisma: PrismaClient): Promise<void> {
@@ -139,6 +206,101 @@ export async function refreshCopyPack(prisma: PrismaClient): Promise<void> {
     n++;
   }
   if (n) console.log(`Copy pack: ${n} block(s)/page(s) updated.`);
+  await refreshCompany(prisma);
+  await refreshFarms(prisma);
+}
+
+const PLACEHOLDER_PHONE = /^\+9198000000\d0$/; // the seed's made-up shop and team numbers
+
+/**
+ * The client's real business details (Information Sheet, 24 Dec) in place of the seed's Pune placeholders: invoice
+ * and website details, the WhatsApp numbers enquiries go to, and the two sample stores taken off "Visit us". Each is
+ * changed only while it still holds the seed's value.
+ */
+async function refreshCompany(prisma: PrismaClient) {
+  const store = await prisma.setting.findUnique({ where: { key: 'store' } });
+  const v = (store?.value ?? {}) as Record<string, unknown>;
+  if (store && v.phone === '+919800000000' && v.email === 'care@sahyadripearls.test') {
+    await prisma.setting.update({
+      where: { key: 'store' },
+      data: {
+        value: {
+          ...v,
+          legalName: COMPANY.legalName,
+          gstin: v.gstin ?? COMPANY.gstin,
+          address: `${COMPANY.legalName}, ${COMPANY.address}`,
+          phone: COMPANY.phone,
+          email: COMPANY.email,
+          whatsapp: COMPANY.whatsapp,
+          mapUrl: 'https://maps.google.com/?q=Latawan,+Mandangad,+Ratnagiri,+Maharashtra+415202',
+        } as Prisma.InputJsonValue,
+      },
+    });
+    console.log('Company details: store settings updated.');
+  }
+  const numbers = await prisma.whatsAppNumber.findMany({ select: { id: true, phone: true } });
+  const fake = numbers.filter((w) => PLACEHOLDER_PHONE.test(w.phone)).map((w) => w.id);
+  if (fake.length) await prisma.whatsAppNumber.updateMany({ where: { id: { in: fake } }, data: { phone: COMPANY.whatsapp } });
+  await prisma.franchise.updateMany({
+    where: { address: { in: ['Lane 6, Koregaon Park, Pune 411001', 'Hill Road, Bandra West, Mumbai 400050'] }, showInStoreList: true },
+    data: { showInStoreList: false },
+  });
+}
+
+// The farms (Information Sheet "Farms" tab and the client's "Pearl Farms" Drive folder of logos, 24 Dec).
+const FARMS: Array<[name: string, slug: string, logo: string]> = [
+  ['Swastik Pearl Farm', 'swastik-pearl-farm', 'swastik-pearl-farm'],
+  ['Swati Pearl Farm', 'swati-pearl-farm', 'swati-pearl-farm'],
+  ['Nilgiri Pearl Farm', 'nilgiri-pearl-farm', 'nilgiri-farms'],
+  ['Jeeva Pearl Farm', 'jeeva-pearl-farm', 'jeeva-pearl-farms'],
+  ['Spandan Pearl Farm', 'spandan-pearl-farm', 'spandan-pearl-farm'],
+  ['Yaashovanaa Pearls Farm', 'yaashovanaa-pearls-farm', 'yaashovanaa-pearls-farm'],
+  ['Nisarg Agro Pearl', 'nisarg-agro-pearl', 'nisarg-agro-pearl'],
+  ['Prishayra Konkan Pearls Farming', 'prishayra-konkan-pearls', 'prishayra-konkan-pearls'],
+  ['Reion Aqua Farms', 'reion-aqua-farms', 'reion-aqua-farms'],
+  ['Prabhu Pearl Farming', 'prabhu-pearl-farming', 'prabhu-pearl-farming'],
+  ['Anvi Pearl Farm', 'anvi-pearl-farm', 'anvi-pearl-farm'],
+  ['Aquaradian Pearl Farm', 'aquaradian-pearl-farm', 'aquaradian-pearl-farm'],
+  ['Yoshi Pearl Farm', 'yoshi-pearl-farm', 'yoshi-pearl-farm'],
+];
+const FARM_SUMMARY = 'Genuine pearls cultivated within living mussels, grown for Sahyadri Pearls.';
+const FARM_STORY = (name: string) =>
+  `${name} is one of the pearl farms behind Sahyadri Pearls. Pearls are cultivated within living mussels over a 2+ year cycle, then cleaned, assessed and selected before they become jewellery.`;
+// What the seed first wrote for the four partner farms (place and grade lines were placeholders, not farm facts).
+const SEEDED_FARM_PLACES = ['Nashik, Maharashtra', 'Kolhapur, Maharashtra', 'Satara, Maharashtra', 'Sindhudurg, Maharashtra'];
+
+/**
+ * Farm logos in place of stock photos, the farms the client listed added, and the two sample farms taken down.
+ * A farm the owner has edited (its own photo or place) is left as it is.
+ */
+async function refreshFarms(prisma: PrismaClient) {
+  let n = 0;
+  for (const [i, [name, slug, logo]] of FARMS.entries()) {
+    const heroImageUrl = `/farms/${logo}.webp`;
+    const f = await prisma.farm.findUnique({ where: { slug }, select: { id: true, heroImageUrl: true, location: true, summary: true } });
+    if (!f) {
+      await prisma.farm.create({
+        data: { name, slug, location: 'Maharashtra', summary: FARM_SUMMARY, story: FARM_STORY(name), heroImageUrl, galleryUrls: [], sortOrder: 3 + i },
+      });
+      n++;
+    } else if (!f.heroImageUrl || f.heroImageUrl.startsWith('https://images.unsplash.com/')) {
+      const placeholder = SEEDED_FARM_PLACES.includes(f.location);
+      await prisma.farm.update({
+        where: { id: f.id },
+        data: {
+          heroImageUrl,
+          ...(placeholder ? { location: 'Maharashtra', summary: FARM_SUMMARY, story: FARM_STORY(name) } : {}),
+        },
+      });
+      n++;
+    }
+  }
+  // The sample farms (Mulshi Lake, Konkan Coast) were examples, not real farms: off the shop while untouched.
+  const samples = await prisma.farm.updateMany({
+    where: { slug: { in: ['mulshi-lake-farm', 'konkan-coast-farm'] }, isActive: true, heroImageUrl: { startsWith: 'https://images.unsplash.com/' } },
+    data: { isActive: false },
+  });
+  if (n || samples.count) console.log(`Farms: ${n} updated or added, ${samples.count} sample farm(s) taken down.`);
 }
 
 export interface StockFix {

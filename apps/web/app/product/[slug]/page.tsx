@@ -10,6 +10,7 @@ import { sizeGuideKind, SPEC_GUIDE_ANCHOR } from '@/lib/guides';
 import { breadcrumbJsonLd, JsonLd, meta, productDescription, productJsonLd } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
 import type { ProductDetail, Site } from '@/lib/types';
+import { isFarmLogo } from '@/lib/farm-image';
 
 async function load(slug: string) {
   const [city, pin] = await Promise.all([cityFromCookie(), pinFromCookie()]);
@@ -327,7 +328,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               loading="lazy"
               width={1600}
               height={900}
-              className="aspect-[16/10] w-full object-cover"
+              className={isFarmLogo(p.farm.heroImageUrl) ? 'aspect-[16/10] w-full bg-white object-contain p-10' : 'aspect-[16/10] w-full object-cover'}
             />
           )}
           <div>

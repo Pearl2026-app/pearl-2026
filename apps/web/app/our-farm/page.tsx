@@ -3,6 +3,7 @@ import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { FARMING_STEPS } from '@/lib/farming-copy';
 import { meta } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
+import { isFarmLogo } from '@/lib/farm-image';
 
 export const metadata = meta({ title: 'Our Farms', description: 'Where our pearls grow: farms in the Sahyadri hills and on the Konkan coast.', path: '/our-farm' });
 
@@ -48,17 +49,22 @@ export default async function FarmsPage() {
         </Link>
       </div>
       <h2 className="mb-6 font-serif text-3xl">Our farms</h2>
-      <ul className="grid gap-12 md:grid-cols-2">
+      <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
         {farms.map((f) => (
           <li key={f.id}>
             <Link href={`/our-farm/${f.slug}`} className="group block">
-              <div className="overflow-hidden bg-surface-muted">
-                {f.heroImageUrl && <img src={f.heroImageUrl} alt="" loading="lazy" width={1600} height={900} className="img-zoom aspect-[16/10] w-full object-cover" />}
+              <div className={`overflow-hidden ${isFarmLogo(f.heroImageUrl) ? 'relative aspect-[4/3] bg-white ring-1 ring-line' : 'bg-surface-muted'}`}>
+                {f.heroImageUrl &&
+                  (isFarmLogo(f.heroImageUrl) ? (
+                    <img src={f.heroImageUrl} alt={`${f.name} logo`} loading="lazy" width={640} height={640} className="absolute inset-[14%] h-[72%] w-[72%] object-contain transition-transform duration-700 group-hover:scale-105" />
+                  ) : (
+                    <img src={f.heroImageUrl} alt="" loading="lazy" width={1600} height={900} className="img-zoom aspect-[16/10] w-full object-cover" />
+                  ))}
               </div>
               <p className="eyebrow mt-5">{f.location}</p>
-              <h2 className="mt-1 font-serif text-3xl group-hover:text-accent">{f.name}</h2>
+              <h2 className="mt-1 font-serif text-2xl group-hover:text-accent">{f.name}</h2>
               <p className="mt-2 text-muted">{f.summary}</p>
-              <p className="mt-3 text-sm text-accent underline underline-offset-4">{f._count.products} pieces from this farm</p>
+              {f._count.products > 0 && <p className="mt-3 text-sm text-accent underline underline-offset-4">{f._count.products} pieces from this farm</p>}
             </Link>
           </li>
         ))}

@@ -167,7 +167,7 @@ export function StoreHero({ slides }: { slides: StoreSlide[] }) {
   );
 }
 
-/** Category tiles as glass bubbles with a drawn motif (components/category-bubble.tsx). */
+/** Category tiles as glass bubbles holding a real photo of a piece (components/category-bubble.tsx). */
 export function CategoryTiles({
   tiles,
   compact = false,
@@ -189,7 +189,7 @@ export function CategoryTiles({
         : 'lg:grid-cols-4';
   return (
     <ul
-      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-8'} ${cols}`}
+      className={`no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${compact ? 'lg:gap-6' : 'lg:gap-5'} ${cols}`}
     >
       {tiles.map((t, k) => {
         const id = `shell-${k}`;
@@ -198,11 +198,11 @@ export function CategoryTiles({
             key={t.label}
             data-reveal="3d"
             style={{ ['--reveal-delay' as string]: `${k * 90}ms` }}
-            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[30%] sm:w-[22%]' : 'w-[58%] sm:w-[36%]'}`}
+            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[34%] sm:w-[24%]' : 'w-[68%] sm:w-[40%]'}`}
           >
             <Link href={t.href} className="shell-tile group block text-center">
               <span className="shell-tile__shell block">
-                <CategoryBubble href={t.href} label={t.label} id={id} />
+                <CategoryBubble href={t.href} label={t.label} id={id} image={t.image} />
               </span>
               <span className="mt-5 inline-flex items-center gap-3 text-ink">
                 <span className="whitespace-nowrap text-[12px] uppercase tracking-[0.22em] lg:text-[13px] lg:tracking-[0.26em]">{t.label}</span>

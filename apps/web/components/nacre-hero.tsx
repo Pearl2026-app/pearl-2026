@@ -1,15 +1,15 @@
 'use client';
 // Home hero in the NACRE style, as a five-chapter scroll journey: the opening film on a sunlit sea, a dive below the
-// surface, three chapters while a single pearl turns a full 360° in open water, then the "Grown by us" card. The
-// pearl is drawn frame by frame from /public/nacre/pearl (120 pre-rendered stills with a transparent background;
-// scene in scripts/render/pearl-scene.ts), so no 3D runs in the browser. Reduced motion: still frame.
+// surface, three chapters while one of our own pearls (a photographed half-round, cut out) drifts and catches the
+// light in open water, then the "Grown by us" card. Drawn frame by frame from /public/nacre/pearl (120 stills made
+// from the photo: gentle sway, a light band passing over it). Reduced motion: still frame.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import s from './nacre-hero.module.css';
 
 const FRAMES = 120;
 /** Bumped whenever the frame sets change, so no browser or CDN can show an old set (frames are cached for a year). */
-export const FRAMES_V = '20261223';
+export const FRAMES_V = '20261224';
 const src = (i: number) => `/nacre/pearl/${String(i).padStart(3, '0')}.webp?v=${FRAMES_V}`;
 /** Height / width of the pearl stills. */
 const ASPECT = 1;
@@ -440,12 +440,12 @@ export function NacreHero({
 
         {/* Chapter copy, faded in and out by the scroll (data-win: in-start, in-end, out-start, out-end). */}
         <div className={`${s.copy} ${s.left} ${s.heroCopy}`} data-win={film ? '0,0,0.03,0.08' : '0,0,0.10,0.17'}>
-          {/* Copy pack: the primary brand line leads the homepage, with the pack's own title beneath. */}
-          <p className={s.eyebrow}>From our pearl farms to your jewellery</p>
+          {/* Hero heading set by the client (24 Dec); the copy pack brand line sits above it. */}
+          <p className={s.eyebrow}>Grown by pearl farmers · Crafted into jewellery</p>
           <h1 id="hero-title" className={s.title}>
-            Grown by pearl farmers.
+            From our pearl farms
             <br />
-            <em>Crafted into jewellery.</em>
+            <em>to your jewellery.</em>
           </h1>
           <div className={s.bottom}>
             <p className={s.intro}>
