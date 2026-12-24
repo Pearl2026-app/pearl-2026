@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { OceanExperience, type FeaturedPiece } from '@/components/cinematic/ocean-experience';
-import { PearlJourney } from '@/components/cinematic/pearl-journey';
 import { isFarmLogo } from '@/lib/farm-image';
 import { formatINR } from '@sahyadri/shared';
 import { CategoryTiles, CenterHeading, FinishTabs, OutlineLink, ProductRail } from '@/components/home-store';
@@ -211,11 +210,6 @@ export default async function HomePage() {
           </div>
         </Container>
       )}
-
-      {/* The journey of a pearl: from the pearl alone to a finished pendant. */}
-      <div className="mt-16 lg:mt-24">
-        <PearlJourney href={signature.length ? '/collections/signature' : '/jewellery'} />
-      </div>
 
       {/* Craft and origin, picture and words side by side. */}
       <Container className="pt-16 lg:pt-24">
