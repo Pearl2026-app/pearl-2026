@@ -10,8 +10,8 @@ import { Underwater } from '@/components/underwater';
 import { IconFor } from '@/components/icons';
 import { Container } from '@/components/ui';
 import { JsonLd, meta, SITE_URL } from '@/lib/seo';
-import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
-import type { ProductCard, Site } from '@/lib/types';
+import { cityFromCookie, get, pinFromCookie, getSite } from '@/lib/server-api';
+import type { ProductCard } from '@/lib/types';
 
 interface Banner {
   id: string;
@@ -65,7 +65,7 @@ export default async function HomePage() {
       `/catalogue/products?${new URLSearchParams({ collection: 'signature', pageSize: '60', ...Object.fromEntries(where) })}`,
       { revalidate: 60 },
     ),
-    get<Site>('/site', { revalidate: 300 }),
+    getSite(),
     get<Array<{ slug: string; imageUrl: string | null }>>('/catalogue/categories', { revalidate: 300 }),
   ]);
   // A real piece's photo for each category bubble (client, 24 Dec), not the category's stock picture.

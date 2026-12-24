@@ -143,12 +143,13 @@ export function CategoryBubble({ href, label, id, image }: { href: string; label
           <circle cx="100" cy="103" r="84" fill="#000" opacity="0.22" filter={`url(#${id}-glow)`} />
           <g clipPath={`url(#${id}-clip)`}>
             <rect x="16" y="16" width="168" height="168" fill="#efe7da" />
+            {/* A little larger than the disc, so a photo's own plain border stays outside the bubble. */}
             <image
               href={image}
-              x="16"
-              y="16"
-              width="168"
-              height="168"
+              x="2"
+              y="2"
+              width="196"
+              height="196"
               preserveAspectRatio="xMidYMid slice"
               className="bubble-tile__photo"
             />

@@ -247,7 +247,8 @@ export function NacreHero({
       if (sf) {
         sf.style.transform = `scale(${lerp(1, 1.9, span(p, 0.1, 0.3))})`;
         sf.style.opacity = String(1 - span(p, 0.17, 0.3));
-        sf.style.filter = `blur(${lerp(0, 6, span(p, 0.16, 0.3))}px)`;
+        // A full-screen blur redrawn every frame is too heavy for phones: there the surface only scales and fades.
+        if (wide) sf.style.filter = `blur(${lerp(0, 6, span(p, 0.16, 0.3))}px)`;
       }
       if (filmCount) {
         const on = p < FILM_END;
@@ -367,7 +368,15 @@ export function NacreHero({
       }
     };
     const safety = setTimeout(() => setReady(true), 2500);
+    // Phones fire "resize" whenever the address bar slides in or out while scrolling. The stage is sized in svh, so
+    // nothing actually changes then: re-measuring would clear and re-allocate the canvases mid-scroll (a flash and a
+    // stutter). Only a real change of size (rotation, a desktop window resize) re-measures.
+    let lastW = window.innerWidth;
+    let lastSvh = st.clientHeight;
     const onResize = () => {
+      if (window.innerWidth === lastW && st.clientHeight === lastSvh) return kick();
+      lastW = window.innerWidth;
+      lastSvh = st.clientHeight;
       measure();
       kick();
     };

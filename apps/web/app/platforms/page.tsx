@@ -2,8 +2,7 @@ import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import { Container, PageTitle } from '@/components/ui';
 import { meta } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 
 export const metadata = meta({ title: 'All platforms', description: 'Every Sahyadri Pearls platform in one place.', path: '/platforms', noindex: true });
 
@@ -28,7 +27,7 @@ const PLATFORMS: Platform[] = [
 ];
 
 export default async function PlatformsPage() {
-  const site = await get<Site>('/site', { revalidate: 300 });
+  const site = await getSite();
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const qr = await Promise.all(PLATFORMS.map((p) => QRCode.toString(origin + p.path, { type: 'svg', margin: 0, color: { dark: '#070E4D', light: '#00000000' } })));

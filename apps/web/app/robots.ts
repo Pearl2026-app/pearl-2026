@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { abs } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 
 // Read per request: whether this is the demo site comes from the API, which is not running at build time.
 export const dynamic = 'force-dynamic';
@@ -10,7 +9,7 @@ export const dynamic = 'force-dynamic';
 const PRIVATE = ['/cart', '/checkout', '/account', '/login', '/track', '/order', '/pay', '/search', '/verify/', '/newsletter/', '/api/', '/admin', '/apps/'];
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const site = await get<Site>('/site', { revalidate: 300 }).catch(() => null);
+  const site = await getSite();
   // The demo site (sample products, sign-in code 123456) must not be indexed: it would compete with the real shop.
   if (site?.demo) return { rules: [{ userAgent: '*', disallow: '/' }] };
   return {

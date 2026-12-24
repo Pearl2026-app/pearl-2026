@@ -2,13 +2,12 @@ import Link from 'next/link';
 import { EnquiryForm } from '@/components/forms';
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { meta } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 
 export const metadata = meta({ title: 'Bulk Buying & B2B', description: 'Wedding gifting, corporate orders and trade enquiries for pearl jewellery.', path: '/bulk-buying' });
 
 export default async function BulkPage() {
-  const site = await get<Site>('/site', { revalidate: 300 });
+  const site = await getSite();
   return (
     <Container>
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Bulk Buying' }]} />

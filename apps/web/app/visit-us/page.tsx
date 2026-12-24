@@ -1,13 +1,12 @@
 import { Breadcrumbs, ButtonLink, Container, PageTitle } from '@/components/ui';
 import { meta } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 import { FRANCHISE_PARTNERS } from '@/lib/company';
 
 export const metadata = meta({ title: 'Visit us', description: 'Our stores, addresses and opening hours. Book a visit with a pearl adviser.', path: '/visit-us' });
 
 export default async function VisitUsPage() {
-  const site = await get<Site>('/site', { revalidate: 300 });
+  const site = await getSite();
   const stores = site?.stores ?? [];
   const cities = [...new Set(stores.map((s) => s.city.name))];
   return (

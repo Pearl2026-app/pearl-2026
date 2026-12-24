@@ -9,8 +9,7 @@ import { SessionProvider } from '@/components/session';
 import { SiteProvider } from '@/components/site-context';
 import { WhatsAppFloat } from '@/components/whatsapp';
 import { JsonLd, SITE_URL } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 import './globals.css';
 
 // Brand type (client brand sheet, 1 Dec): Rosehot for headlines, Bell MT for sub-headlines, Poppins for body.
@@ -39,7 +38,7 @@ const sans = localFont({
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await get<Site>('/site', { revalidate: 300 });
+  const site = await getSite();
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: 'Sahyadri Pearls · Pearl jewellery in gold', template: `%s${site?.seo.titleSuffix ?? ' | Sahyadri Pearls'}` },
@@ -55,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#F7F3E9', width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const site = (await get<Site>('/site', { revalidate: 300 }))!;
+  const site = await getSite();
   // The store can be limited to India (meeting of 19 Oct): visitors elsewhere see a short notice.
   const country = (await headers()).get('x-vercel-ip-country');
   if (site.storefront.indiaOnly && country && country !== 'IN') {

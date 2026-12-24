@@ -2,13 +2,12 @@ import { EnquiryForm } from '@/components/forms';
 import { Breadcrumbs, Container, PageTitle } from '@/components/ui';
 import { EnquireButton } from '@/components/whatsapp';
 import { JsonLd, meta, SITE_URL } from '@/lib/seo';
-import { get } from '@/lib/server-api';
-import type { Site } from '@/lib/types';
+import { getSite } from '@/lib/server-api';
 
 export const metadata = meta({ title: 'Contact', description: 'Visit, call, email or message Sahyadri Pearls on WhatsApp.', path: '/contact' });
 
 export default async function ContactPage() {
-  const site = (await get<Site>('/site', { revalidate: 300 }))!;
+  const site = await getSite();
   const c = site.blocks['contact.info']?.data ?? {};
   return (
     <Container>

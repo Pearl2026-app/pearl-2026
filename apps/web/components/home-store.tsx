@@ -198,14 +198,14 @@ export function CategoryTiles({
             key={t.label}
             data-reveal="3d"
             style={{ ['--reveal-delay' as string]: `${k * 90}ms` }}
-            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[34%] sm:w-[24%]' : 'w-[68%] sm:w-[40%]'}`}
+            className={`shrink-0 snap-start lg:w-auto ${compact ? 'w-[34%] sm:w-[24%]' : 'w-[44%] sm:w-[30%]'}`}
           >
             <Link href={t.href} className="shell-tile group block text-center">
               <span className="shell-tile__shell block">
                 <CategoryBubble href={t.href} label={t.label} id={id} image={t.image} />
               </span>
-              <span className="mt-5 inline-flex items-center gap-3 text-ink">
-                <span className="whitespace-nowrap text-[12px] uppercase tracking-[0.22em] lg:text-[13px] lg:tracking-[0.26em]">{t.label}</span>
+              <span className="mt-3 inline-flex items-center gap-2 text-ink lg:mt-5 lg:gap-3">
+                <span className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] lg:text-[13px] lg:tracking-[0.26em]">{t.label}</span>
                 <span aria-hidden className="text-gold text-lg transition-transform group-hover:translate-x-1">⟶</span>
               </span>
             </Link>

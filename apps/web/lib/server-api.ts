@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import type { Site } from './types';
 
 /**
  * Where server components reach the API. On Vercel, API_INTERNAL_URL is injected by the `api` service binding
@@ -59,4 +60,40 @@ export async function cityFromCookie(): Promise<string | undefined> {
 export async function pinFromCookie(): Promise<string | undefined> {
   const pin = (await cookies()).get('sp_pin')?.value;
   return pin && /^\d{6}$/.test(pin) ? pin : undefined;
+}
+
+/**
+ * The site settings every page needs (header, footer, contact details). If the API cannot answer (restarting, or
+ * the database is busy), pages use the last answer they had, or these defaults, rather than failing to load.
+ */
+const SITE_FALLBACK: Site = {
+  store: {
+    legalName: 'Sahyadri Pearl Farming',
+    state: 'Maharashtra',
+    address: 'Sahyadri Pearl Farming, Survey No. 106/11, Village Latawan, Mandangad, Ratnagiri, Maharashtra 415202',
+    phone: '+918468903994',
+    email: 'admin@sahyadripearls.com',
+    whatsapp: '+918485088830',
+    mapUrl: 'https://maps.google.com/?q=Latawan,+Mandangad,+Ratnagiri,+Maharashtra+415202',
+  },
+  delivery: { chargePaise: 15000, freeAbovePaise: 500000, promise: 'Insured delivery across India' },
+  appLinks: { android: '', ios: '' },
+  seo: { titleSuffix: ' | Sahyadri Pearls', defaultDescription: 'Pearl jewellery by Sahyadri Pearls, from our own pearl farms.' },
+  returns: { windowDays: 7 },
+  payments: { onlineEnabled: true, codEnabled: false, codMaxPaise: 0 },
+  blocks: {},
+  cities: [],
+  categories: [],
+  farms: [],
+  legalPages: [],
+  whatsapp: { default: '+918485088830', byCity: {}, wholesale: null },
+  storefront: { announcement: '', giftWrapEnabled: false, deliveryMinDays: 3, deliveryMaxDays: 7, consultationsEnabled: true },
+  stores: [],
+  shop: { colours: [], shapes: [], collections: [] },
+};
+let lastSite: Site | null = null;
+export async function getSite(): Promise<Site> {
+  const site = await get<Site>('/site', { revalidate: 300 });
+  if (site) lastSite = site;
+  return site ?? lastSite ?? SITE_FALLBACK;
 }

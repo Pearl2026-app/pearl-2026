@@ -13,7 +13,7 @@ export function Underwater({ children }: { children: ReactNode }) {
     const c = cv.current;
     const ctx = c?.getContext('2d');
     if (!el || !c || !ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const motes = Array.from({ length: 60 }, () => ({
+    const motes = Array.from({ length: window.innerWidth < 768 ? 28 : 60 }, () => ({
       x: Math.random(),
       y: Math.random(),
       r: Math.random() * 1.5 + 0.3,
@@ -21,7 +21,10 @@ export function Underwater({ children }: { children: ReactNode }) {
     }));
     let raf = 0;
     let on = false;
+    // Phones resize the window as the address bar slides while scrolling: re-allocating the canvas then only stutters,
+    // so it is resized for a change of width (rotation), or when it would be clearly too short.
     const size = () => {
+      if (c.width === window.innerWidth && Math.abs(c.height - window.innerHeight) < window.innerHeight * 0.2) return;
       c.width = window.innerWidth;
       c.height = window.innerHeight;
     };
