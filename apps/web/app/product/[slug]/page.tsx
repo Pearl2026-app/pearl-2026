@@ -92,16 +92,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ['Certification', p.certification],
     ['SR code', p.sku],
   ];
-  // Price breakup as on the stock register: jewellery value + 3% GST = grand total (the price shown).
-  const total = !p.priceOnRequest && p.pricePaise ? p.pricePaise / 100 : null;
-  const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
-  const breakup: Array<[string, string]> = total
-    ? [
-        ['Jewellery value', inr(total / 1.03)],
-        ['GST (3%)', inr(total - total / 1.03)],
-        ['Total price', inr(total)],
-      ]
-    : [];
   return (
     <Container className="pb-28 lg:pb-0">
       <Breadcrumbs
@@ -250,7 +240,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             )}
           </div>
           {!p.isSold && !p.priceOnRequest && <DeliveryCheck />}
-          {/* Product details open first (weights, carat, metal, sizes, price breakup); the rest folded. */}
+          {/* Product details open first (weights, carat, metal, sizes); the rest folded. */}
           <div className="border-t border-line">
             <Fold title="Product details" id="spec" open>
               <dl className="grid grid-cols-[auto_1fr] text-sm [&>div>dd]:pl-6 [&>div>dd]:border-b [&>div>dd]:border-line/70 [&>div>dd]:py-2.5 [&>div>dt]:border-b [&>div>dt]:border-line/70 [&>div>dt]:py-2.5">
@@ -294,19 +284,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   </div>
                 )}
               </dl>
-              {breakup.length > 0 && (
-                <>
-                  <p className="eyebrow mt-6 mb-1">Price breakup</p>
-                  <dl className="grid grid-cols-[auto_1fr] text-sm">
-                    {breakup.map(([k, v], n) => (
-                      <div key={k} className="contents">
-                        <dt className={`border-b border-line/70 py-2.5 ${n === breakup.length - 1 ? 'font-semibold text-ink' : 'text-muted'}`}>{k}</dt>
-                        <dd className={`border-b border-line/70 py-2.5 pl-6 ${n === breakup.length - 1 ? 'font-semibold' : ''}`}>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </>
-              )}
             </Fold>
             {p.description && (
               <Fold title="About this piece">
