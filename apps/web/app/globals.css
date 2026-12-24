@@ -478,3 +478,15 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* Fieldsets default to min-width: min-content, which pushes forms wider than a small phone. */
+fieldset {
+  min-width: 0;
+}
+/* Long words and links (emails, codes) wrap instead of widening the page. */
+main p,
+main li,
+main dd,
+main address {
+  overflow-wrap: break-word;
+}
