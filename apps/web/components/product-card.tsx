@@ -36,29 +36,33 @@ export function ProductCard({ p, priority }: { p: Card; priority?: boolean }) {
   const available = f ? f.available : p.available && !p.isSold;
   const image = f?.image ? { ...f.image, alt: name } : p.images[0];
   const quickAdd = available && !price.priceOnRequest && price.pricePaise != null && !(!f && p.isSold);
+  const sold = p.isSold && !f;
+  const tag = sold ? 'Sold' : p.isExclusive ? 'Exclusive' : p.isUnique ? 'One of a kind' : null;
   return (
-    <div className="group relative">
-      <Link href={`/product/${slug}`} className="flex flex-col gap-3 focus-visible:outline-offset-4">
-        {/* A plain store card: the piece on ivory (no second view or zoom on hover), then the name and price. */}
-        <div className="nacre relative overflow-hidden rounded-md border border-line/60 transition-shadow duration-300 group-hover:shadow-[0_14px_30px_-18px_rgb(7_14_77/0.35)]">
+    <div className="group flex h-full flex-col">
+      <Link href={`/product/${slug}`} className="flex flex-col focus-visible:outline-offset-4">
+        {/* The photo fills the card edge to edge (no cream frame around it); a small tag sits on the photo. */}
+        <div className="relative overflow-hidden rounded-[6px] bg-[#efe7da]">
           <PearlImage
             key={slug}
             image={image}
             alt={image?.alt ?? name}
             priority={priority}
-            className={`aspect-square w-full object-contain p-4 mix-blend-multiply ${p.isSold && !f ? 'opacity-60' : ''}`}
+            className={`aspect-square h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-calm)] group-hover:scale-[1.04] ${sold ? 'opacity-60 grayscale-[30%]' : ''}`}
           />
-          {p.isSold && !f && <span className="lux-track absolute top-3 left-3 text-[10px] text-ink">Sold</span>}
-          {!(p.isSold && !f) && p.isExclusive && (
-            <span className="lux-track absolute top-3 left-3 text-[10px] text-gold">Exclusive</span>
-          )}
-          {!p.isSold && !p.isExclusive && p.isUnique && (
-            <span className="lux-track absolute top-3 left-3 text-[10px] text-muted">One of a kind</span>
+          {tag && (
+            <span
+              className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.14em] shadow-sm backdrop-blur ${
+                sold ? 'bg-ink/85 text-white' : p.isExclusive ? 'bg-[#082b34]/85 text-[#e9dcc0]' : 'bg-white/90 text-[#3b4252]'
+              }`}
+            >
+              {tag}
+            </span>
           )}
         </div>
-        <div className="flex flex-col gap-1 px-0.5">
-          <h3 className="line-clamp-2 text-[13px] leading-snug text-ink lg:text-[14px]">{name}</h3>
-          <Price p={price} className={`price text-[14px] font-medium ${price.priceOnRequest ? 'text-muted' : 'text-ink'}`} />
+        <div className="flex flex-col gap-1 px-0.5 pt-3">
+          <h3 className="line-clamp-2 min-h-[2.5em] text-[13px] leading-[1.25] text-ink lg:text-[14px]">{name}</h3>
+          <Price p={price} className={`price text-[15px] font-semibold ${price.priceOnRequest ? 'text-muted font-normal' : 'text-ink'}`} />
         </div>
       </Link>
       {p.finishes && p.finishes.length > 1 && (
@@ -66,11 +70,18 @@ export function ProductCard({ p, priority }: { p: Card; priority?: boolean }) {
           <FinishDots finishes={p.finishes} selectedId={finishId} onSelect={(x) => setFinishId(x.id)} />
         </div>
       )}
-      {quickAdd && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+      <div className="mt-auto pt-3">
+        {quickAdd ? (
           <QuickAdd key={f?.id ?? p.id} productId={f?.id ?? p.id} slug={slug} name={name} />
-        </div>
-      )}
+        ) : (
+          <Link
+            href={`/product/${slug}`}
+            className="lux-track flex min-h-10 w-full items-center justify-center rounded-[4px] border border-ink/25 px-3 text-[11px] text-ink transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-white"
+          >
+            {sold ? 'View piece' : 'View details'}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
@@ -81,7 +92,7 @@ export function ProductGrid({ products, priorityCount = 0, narrow = false }: { p
       className={`grid grid-cols-2 gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12 ${narrow ? 'md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4'}`}
     >
       {products.map((p, i) => (
-        <li key={p.id} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${(i % 4) * 70}ms` }}>
+        <li key={p.id} className="h-full" data-reveal="3d" style={{ ['--reveal-delay' as string]: `${(i % 4) * 70}ms` }}>
           <ProductCard p={p} priority={i < priorityCount} />
         </li>
       ))}

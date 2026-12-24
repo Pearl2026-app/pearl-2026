@@ -4,6 +4,7 @@ import { Breadcrumbs, Container, SectionHeading } from '@/components/ui';
 import { breadcrumbJsonLd, JsonLd, meta } from '@/lib/seo';
 import { cityFromCookie, get, pinFromCookie } from '@/lib/server-api';
 import type { ProductCard } from '@/lib/types';
+import { isFarmLogo } from '@/lib/farm-image';
 
 
 interface Farm { name: string; slug: string; location: string; latitude: number | null; longitude: number | null; summary: string | null; story: string | null; heroImageUrl: string | null; galleryUrls: string[]; seoTitle: string | null; seoDescription: string | null; products: ProductCard[] }
@@ -27,9 +28,14 @@ export default async function FarmPage({ params }: { params: Promise<{ slug: str
   return (
     <>
       <section className="relative isolate bg-ink">
-        {f.heroImageUrl && <img src={f.heroImageUrl} alt="" width={1600} height={900} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-75" />}
+        {f.heroImageUrl && !isFarmLogo(f.heroImageUrl) && <img src={f.heroImageUrl} alt="" width={1600} height={900} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-75" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/70 to-transparent" />
         <Container className="flex min-h-[56vh] flex-col justify-end pb-12 text-white">
+          {isFarmLogo(f.heroImageUrl) && (
+            <span className="mb-6 grid h-32 w-32 place-items-center rounded-full bg-white shadow-xl lg:h-40 lg:w-40">
+              <img src={f.heroImageUrl!} alt={`${f.name} logo`} width={160} height={160} fetchPriority="high" className="h-[82%] w-[82%] object-contain" />
+            </span>
+          )}
           <p className="font-serif text-lg italic opacity-85">{f.location}</p>
           <h1 className="mt-2 font-serif text-5xl lg:text-6xl">{f.name}</h1>
           {f.summary && <p className="mt-4 max-w-2xl text-lg text-white/90">{f.summary}</p>}

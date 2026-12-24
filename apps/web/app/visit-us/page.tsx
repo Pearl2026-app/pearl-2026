@@ -2,6 +2,7 @@ import { Breadcrumbs, ButtonLink, Container, PageTitle } from '@/components/ui';
 import { meta } from '@/lib/seo';
 import { get } from '@/lib/server-api';
 import type { Site } from '@/lib/types';
+import { FRANCHISE_PARTNERS } from '@/lib/company';
 
 export const metadata = meta({ title: 'Visit us', description: 'Our stores, addresses and opening hours. Book a visit with a pearl adviser.', path: '/visit-us' });
 
@@ -14,11 +15,32 @@ export default async function VisitUsPage() {
       <Breadcrumbs items={[{ name: 'Home', href: '/' }, { name: 'Visit us' }]} />
       <PageTitle eyebrow="Stores" title="Visit us" intro="See and try our pearls in person. Book ahead and an adviser will have pieces ready for you." />
       {stores.length === 0 ? (
-        <div className="flex flex-col items-start gap-4 bg-surface-muted p-6 lg:p-10">
-          <p className="font-serif text-2xl">Our stores are coming soon</p>
-          <p className="text-muted">Meanwhile, see any piece on a live video call with our adviser.</p>
-          <ButtonLink href="/book-consultation">Book a video call</ButtonLink>
-        </div>
+        <>
+          <section className="mb-12" aria-labelledby="partners">
+            <h2 id="partners" className="eyebrow mb-4">Our franchise partners</h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FRANCHISE_PARTNERS.map((f) => (
+                <li key={f.name} className="flex flex-col gap-1 border border-line bg-surface p-5">
+                  <p className="font-serif text-2xl">{f.name}</p>
+                  <p className="text-sm text-muted">{f.place}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-muted">Store addresses and timings are being added. Message us on WhatsApp and we will connect you with the partner nearest to you.</p>
+          </section>
+          {site?.store?.address && (
+            <section className="mb-12 flex flex-col items-start gap-3 bg-surface-muted p-6 lg:p-10" aria-labelledby="office">
+              <h2 id="office" className="eyebrow">Registered office</h2>
+              <address className="font-serif text-xl not-italic">{site.store.address}</address>
+              <p className="text-sm">
+                <a href={`tel:${site.store.phone}`} className="text-accent underline underline-offset-2">{site.store.phone}</a>
+                {' · '}
+                <a href={`mailto:${site.store.email}`} className="text-accent underline underline-offset-2">{site.store.email}</a>
+              </p>
+              <ButtonLink href="/book-consultation">Book a video call</ButtonLink>
+            </section>
+          )}
+        </>
       ) : (
         cities.map((city) => (
           <section key={city} className="mb-12" aria-labelledby={`c-${city}`}>

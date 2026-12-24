@@ -1,5 +1,5 @@
-// Category tile as a glass bubble holding an ivory disc with a drawn jewellery motif (client reference, 22 Dec).
-// Pure SVG: no photos, so every tile matches and stays sharp at any size.
+// Category tile as a glass bubble (client reference, 22 Dec). Holds a real photograph of a piece from that category
+// (client, 24 Dec), filling most of the bubble; a drawn motif on an ivory disc only when there is no photo.
 
 type Kind = 'necklaces' | 'earrings' | 'rings' | 'bracelets' | 'pendants' | 'loose-pearls' | 'signature';
 
@@ -91,7 +91,7 @@ function Motif({ kind, id }: { kind: Kind; id: string }) {
   }
 }
 
-export function CategoryBubble({ href, label, id }: { href: string; label: string; id: string }) {
+export function CategoryBubble({ href, label, id, image }: { href: string; label: string; id: string; image?: string | null }) {
   const kind = bubbleKind(href);
   return (
     <svg viewBox="0 0 200 200" className="bubble-tile block w-full" role="img" aria-label={label}>
@@ -123,6 +123,14 @@ export function CategoryBubble({ href, label, id }: { href: string; label: strin
         <filter id={`${id}-glow`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
+        <clipPath id={`${id}-clip`}>
+          <circle cx="100" cy="100" r="84" />
+        </clipPath>
+        {/* Curved-glass shading over the photo: clear in the middle, darker and cooler at the rim. */}
+        <radialGradient id={`${id}-lens`} cx="45%" cy="40%" r="62%">
+          <stop offset="0.6" stopColor="#082b34" stopOpacity="0" />
+          <stop offset="1" stopColor="#082b34" stopOpacity="0.38" />
+        </radialGradient>
       </defs>
       {/* Glass bubble: soft glow, rim rings and a highlight. */}
       <circle cx="100" cy="100" r="92" fill="#ffffff" opacity="0.1" filter={`url(#${id}-glow)`} />
@@ -130,10 +138,33 @@ export function CategoryBubble({ href, label, id }: { href: string; label: strin
       <circle cx="100" cy="100" r="88" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="3" />
       <circle cx="100" cy="100" r="80" fill="none" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="1.4" />
       <path d="M 26 78 A 76 76 0 0 1 92 22" fill="none" stroke={`url(#${id}-hi)`} strokeWidth="5" strokeLinecap="round" />
-      {/* The ivory disc with its motif. */}
-      <circle cx="100" cy="102" r="68" fill="#000" opacity="0.18" filter={`url(#${id}-glow)`} />
-      <circle cx="100" cy="100" r="68" fill={`url(#${id}-disc)`} />
-      <Motif kind={kind} id={id} />
+      {image ? (
+        <g>
+          <circle cx="100" cy="103" r="84" fill="#000" opacity="0.22" filter={`url(#${id}-glow)`} />
+          <g clipPath={`url(#${id}-clip)`}>
+            <rect x="16" y="16" width="168" height="168" fill="#efe7da" />
+            <image
+              href={image}
+              x="16"
+              y="16"
+              width="168"
+              height="168"
+              preserveAspectRatio="xMidYMid slice"
+              className="bubble-tile__photo"
+            />
+            <circle cx="100" cy="100" r="84" fill={`url(#${id}-lens)`} />
+          </g>
+          <circle cx="100" cy="100" r="84" fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.5" />
+          <path d="M 34 74 A 70 70 0 0 1 88 30" fill="none" stroke={`url(#${id}-hi)`} strokeWidth="4" strokeLinecap="round" opacity="0.9" />
+        </g>
+      ) : (
+        <g>
+          {/* The ivory disc with its motif. */}
+          <circle cx="100" cy="102" r="68" fill="#000" opacity="0.18" filter={`url(#${id}-glow)`} />
+          <circle cx="100" cy="100" r="68" fill={`url(#${id}-disc)`} />
+          <Motif kind={kind} id={id} />
+        </g>
+      )}
     </svg>
   );
 }

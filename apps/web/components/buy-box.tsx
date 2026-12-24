@@ -96,16 +96,18 @@ export function BuyNow({ p, size, qty = 1, onNeedSize, className }: { p: Product
 /** The actions. Inline on desktop; Add to cart and Buy now fixed within thumb reach on phones (SPEC Part 5). */
 export function BuyActions({ p }: { p: ProductDetail }) {
   const canBuy = p.available && !p.priceOnRequest && !p.reserved && p.availableInCity;
-  const [size, setSize] = useState('');
+  const [size, setSize] = useState(() => (p.sizes?.length === 1 && p.sizes[0].available ? p.sizes[0].label : ''));
   const [qty, setQty] = useState(1);
   const [sizeNudge, setSizeNudge] = useState(false);
   const needSize = () => setSizeNudge(true);
   // Another finish opens in place: start its size choice afresh (sizes and stock belong to each finish).
   useEffect(() => {
-    setSize('');
+    // A one-of-a-kind ring comes in the one size it was made in: preselect it.
+    const open = p.sizes?.filter((x) => x.available) ?? [];
+    setSize(p.sizes?.length === 1 && open.length === 1 ? open[0].label : '');
     setQty(1);
     setSizeNudge(false);
-  }, [p.id]);
+  }, [p.id, p.sizes]);
   // One-of-a-kind pieces are always one; stocked designs can be bought in numbers (the cart caps the rest).
   const qtyPicker = canBuy && !p.isUnique && (
     <div className="flex items-center gap-3">

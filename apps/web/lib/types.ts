@@ -52,6 +52,9 @@ export interface ProductDetail extends ProductCard {
   sizeMm: number | null;
   netWeight: number | null;
   grossWeight: number | null;
+  pearlCount?: number | null;
+  designCode?: string | null;
+  stoneDetail?: string | null;
   certification: string | null;
   certificateCode: string | null;
   /** Lab certificate entered with the piece, verifiable at /verify/{number} */
