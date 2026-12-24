@@ -102,9 +102,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           { name: p.name },
         ]}
       />
-      <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+      <div className="grid gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
         <Gallery images={p.images} video={p.videoUrl} name={p.name} />
-        <div className="flex flex-col gap-6 lg:sticky lg:top-36 lg:self-start">
+        <div className="flex min-w-0 flex-col gap-6 md:sticky md:top-28 md:self-start lg:top-36">
           <div>
             {p.collection && (
               <Link href={`/collections/${p.collection.slug}`} className="eyebrow hover:text-accent">

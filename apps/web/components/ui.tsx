@@ -35,9 +35,9 @@ export function SectionHeading({ eyebrow, title, action }: { eyebrow?: string; t
   return (
     <div data-reveal className="mb-9 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="ruled-heading min-w-0 flex-1">
-        <div className="shrink-0">
+        <div className="min-w-0 max-w-full">
           {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-          <h2 className="font-serif text-[32px] leading-tight text-ink lg:text-[40px]">{title}</h2>
+          <h2 className="font-serif text-[26px] leading-tight break-words text-ink sm:text-[32px] lg:text-[40px]">{title}</h2>
         </div>
       </div>
       {action && <div className="shrink-0 pb-1">{action}</div>}

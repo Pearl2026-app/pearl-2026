@@ -17,7 +17,7 @@ export default function DeliverWithUsPage() {
         title="Become a Delivery Partner"
         intro="We deliver fine jewellery, so every delivery partner is checked before their first delivery. Apply below; once our team approves your documents you can start with the vendor nearest you."
       />
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
         <ul className="flex flex-col gap-4 text-sm leading-relaxed text-muted">
           <li>
             <strong className="block text-ink">1 · Apply</strong>Your details and three documents: driving licence, bike RC and an address proof.
