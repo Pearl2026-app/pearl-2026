@@ -216,41 +216,19 @@ export function CategoryTiles({
   );
 }
 
-/** One row of products that scrolls sideways, with arrows on desktop. */
+/**
+ * Products as a fixed grid (client, 24 Dec: nothing slides sideways, nothing hides while scrolling): 4 on phones
+ * (2 × 2), 6 on tablets, 8 on desktop.
+ */
 export function ProductRail({ products }: { products: Card[] }) {
-  const track = useRef<HTMLUListElement>(null);
-  const move = (dir: number) => {
-    const el = track.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
-  };
   return (
-    <div className="relative">
-      <ul ref={track} className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:gap-6 lg:px-0">
-        {products.map((p, k) => (
-          <li key={p.id} data-reveal="3d" style={{ ['--reveal-delay' as string]: `${(k % 4) * 80}ms` }} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[calc((100%-4.5rem)/4)]">
-            <ProductCard p={p} priority={k < 2} />
-          </li>
-        ))}
-      </ul>
-      {products.length > 4 && (
-        <>
-          <button
-            onClick={() => move(-1)}
-            aria-label="Scroll back"
-            className="absolute top-[38%] -left-5 hidden h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm hover:border-gold lg:flex"
-          >
-            ‹
-          </button>
-          <button
-            onClick={() => move(1)}
-            aria-label="Scroll on"
-            className="absolute top-[38%] -right-5 hidden h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm hover:border-gold lg:flex"
-          >
-            ›
-          </button>
-        </>
-      )}
-    </div>
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+      {products.slice(0, 8).map((p, k) => (
+        <li key={p.id} className={`h-full ${k >= 6 ? 'hidden lg:block' : k >= 4 ? 'hidden sm:block' : ''}`}>
+          <ProductCard p={p} priority={k < 2} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

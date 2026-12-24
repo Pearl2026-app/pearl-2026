@@ -92,7 +92,7 @@ export function ProductGrid({ products, priorityCount = 0, narrow = false }: { p
       className={`grid grid-cols-2 gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12 ${narrow ? 'md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4'}`}
     >
       {products.map((p, i) => (
-        <li key={p.id} className="h-full" data-reveal="3d" style={{ ['--reveal-delay' as string]: `${(i % 4) * 70}ms` }}>
+        <li key={p.id} className="h-full">
           <ProductCard p={p} priority={i < priorityCount} />
         </li>
       ))}
