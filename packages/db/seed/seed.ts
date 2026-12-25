@@ -14,7 +14,7 @@ import { productSvg, sceneSvg } from './art';
 import { copyRealPhotos, photo, SAMPLE_BANNER_ART, SAMPLE_PHOTOS, SAMPLE_PRODUCTS, sampleSlug } from './samples';
 import realStock from './real-stock.json';
 import { importClientCollection } from './collection';
-import { refreshCopyPack, repairRealStock, repairStockDetails, stockDescription } from './copy-pack';
+import { refreshCopyPack, repairRealStock, restockAll, repairStockDetails, stockDescription } from './copy-pack';
 
 const prisma = new PrismaClient();
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Sahyadri@2026';
@@ -408,6 +408,7 @@ async function seedProduction() {
   await repairRealStock(prisma, realStock as RealPiece[]);
   await repairStockDetails(prisma, realStock as RealPiece[]);
   await refreshCopyPack(prisma);
+  await restockAll(prisma);
   console.log('Production setup complete. Add cities, WhatsApp numbers, partners and products in the admin.');
 }
 
@@ -1662,6 +1663,7 @@ async function partnerLogins(swastikFarmId: string) {
   await importRealStock();
   await repairRealStock(prisma, realStock as RealPiece[]);
   await repairStockDetails(prisma, realStock as RealPiece[]);
+  await restockAll(prisma);
   await importClientCollection(prisma, STORAGE);
 
   // One rider application waiting for approval (documents are not included in the sample).

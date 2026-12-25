@@ -210,6 +210,38 @@ export async function refreshCopyPack(prisma: PrismaClient): Promise<void> {
   await refreshFarms(prisma);
 }
 
+/**
+ * Client, 25 Dec 2026: every product to a stock of 10 (counted stock, not one-of-a-kind), sold pieces back on sale,
+ * each ring size to 10. Runs once (marked in settings), so later sales and stock edits are never reset on a restart.
+ */
+export async function restockAll(prisma: PrismaClient) {
+  const KEY = 'repair.restock10.20261225';
+  if (await prisma.setting.findUnique({ where: { key: KEY } })) return;
+  const rows = await prisma.product.findMany({ where: { archivedAt: null }, select: { id: true, sizes: true } });
+  const QTY = 10;
+  for (let i = 0; i < rows.length; i += 50) {
+    await prisma.$transaction(
+      rows.slice(i, i + 50).map((r) => {
+        const sizes = Array.isArray(r.sizes)
+          ? (r.sizes as Array<{ label: string; quantity?: number }>).map((z) => ({ ...z, quantity: QTY }))
+          : null;
+        return prisma.product.update({
+          where: { id: r.id },
+          data: {
+            stockType: 'QUANTITY',
+            quantity: sizes?.length ? QTY * sizes.length : QTY,
+            ...(sizes ? { sizes: sizes as Prisma.InputJsonValue } : {}),
+            soldAt: null,
+            outOfStock: false,
+          },
+        });
+      }),
+    );
+  }
+  await prisma.setting.create({ data: { key: KEY, value: { at: new Date().toISOString(), products: rows.length } } });
+  console.log(`Stock: ${rows.length} products set to ${QTY} in stock.`);
+}
+
 const PLACEHOLDER_PHONE = /^\+9198000000\d0$/; // the seed's made-up shop and team numbers
 
 /**
