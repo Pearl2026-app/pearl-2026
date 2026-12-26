@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { PrismaClient } from '@sahyadri/db';
 import { config } from './config/config';
-import { fillDemoActivity } from './demo-activity';
+import { fillDemoActivity, topUpRiderJobs } from './demo-activity';
 
 const log = new Logger('Demo');
 
@@ -185,4 +185,18 @@ export async function prepareDemo(): Promise<void> {
   } finally {
     await db.$disconnect();
   }
+  // Keep the test delivery partner supplied with jobs to try in the delivery app (demo only).
+  const top = async () => {
+    const tdb = new PrismaClient({ datasources: { db: { url: c.DATABASE_URL } } });
+    try {
+      const made = await topUpRiderJobs(`http://127.0.0.1:${c.PORT}/api/v1`, tdb);
+      if (made) log.log(`Delivery app test jobs: ${made} new delivery(ies) assigned to the test partner.`);
+    } catch (e) {
+      log.warn(`Delivery app test jobs not topped up: ${(e as Error).message.slice(0, 300)}`);
+    } finally {
+      await tdb.$disconnect();
+    }
+  };
+  await top();
+  setInterval(() => void top(), 5 * 60_000).unref();
 }
