@@ -3,6 +3,7 @@
 # uploaded in the Play Console. Google keeps the app's own signing key (Play App Signing).
 # The files are pushed to the branch `android-builds` (Actions artifacts cannot be fetched from the dev sandbox).
 name: Delivery app (Android release)
+# API: the live Hostinger site (24 Dec 2026). Change the default once the shop moves to sahyadripearls.com.
 on:
   push:
     branches: [main]
@@ -11,7 +12,7 @@ on:
     inputs:
       api_url:
         description: API address the app talks to
-        default: https://sahyadri-pearls-demo.vercel.app/api/v1
+        default: https://wheat-cassowary-493488.hostingersite.com/api/v1
       version:
         description: Version shown in the Play Store
         default: 1.0.0
@@ -24,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  API_URL: ${{ inputs.api_url || 'https://sahyadri-pearls-demo.vercel.app/api/v1' }}
+  API_URL: ${{ inputs.api_url || 'https://wheat-cassowary-493488.hostingersite.com/api/v1' }}
   VERSION: ${{ inputs.version || '1.0.0' }}
 
 jobs:
