@@ -17,7 +17,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sahyadri-pearls-demo.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://wheat-cassowary-493488.hostingersite.com/api/v1"
       }
     },
     "production": {
