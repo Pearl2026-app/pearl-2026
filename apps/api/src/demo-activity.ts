@@ -98,3 +98,71 @@ export async function fillDemoActivity(base: string, db: PrismaClient): Promise<
   await call('/enquiries/consultation', { body: { mode: 'VIDEO', date: inTwoDays, slot: 'EVENING', name: 'Ritu Agarwal', phone: '9876501111', citySlug: 'pune', notes: 'Bridal set for a December wedding.' } }).catch(() => undefined);
   return `6 orders and 5 enquiries created`;
 }
+
+/**
+ * Demo site only: keeps the test delivery partner (Vikram Pawar, +91 98000 00005, code 123456) supplied with
+ * deliveries to try in the app. When fewer than 3 are open (assigned, picked up or on the road), new cash-on-delivery
+ * orders are placed through the shop and assigned to him, exactly as head office would. Runs after start and every
+ * few minutes, so testing never runs out of jobs.
+ */
+export async function topUpRiderJobs(base: string, db: PrismaClient, keep = 3): Promise<number> {
+  const partner = await db.deliveryPartner.findUnique({ where: { phone: '+919800000005' } });
+  const pune = await db.city.findUnique({ where: { slug: 'pune' } });
+  if (!partner || !pune) return 0;
+  const open = await db.delivery.count({ where: { deliveryPartnerId: partner.id, status: { in: ['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY'] } } });
+  const need = Math.max(0, keep - open);
+  if (!need) return 0;
+  let ip = 120;
+  const call = async <T = any>(path: string, opts: { body?: unknown; token?: string; cart?: string } = {}): Promise<T> => {
+    const r = await fetch(base + path, {
+      method: opts.body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': `10.98.0.${ip++ % 250}`,
+        ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
+        ...(opts.cart ? { 'X-Cart-Token': opts.cart } : {}),
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const json = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(`${path} → ${r.status} ${JSON.stringify(json)}`);
+    return json as T;
+  };
+  const admin = (await call('/auth/staff/verify', { body: { challengeId: (await call('/auth/staff/login', { body: { email: 'admin@sahyadripearls.test', password: process.env.SEED_PASSWORD ?? 'Sahyadri@2026' } })).challengeId, code: DEMO_CODE } })).accessToken as string;
+  const pieces = await db.product.findMany({
+    where: { status: 'PUBLISHED', archivedAt: null, priceOnRequest: false, outOfStock: false, quantity: { gt: 2 }, sku: { startsWith: 'SPF-' }, pricePaise: { lte: 1_500_000 } },
+    orderBy: { pricePaise: 'asc' },
+    take: 30,
+    select: { id: true, sizes: true },
+  });
+  const buyers = [
+    { name: 'Ananya Kulkarni', phone: '9876502201', line1: '12 FC Road', area: 'Shivajinagar', pincode: '411005' },
+    { name: 'Rahul Bhosale', phone: '9876502202', line1: '5 Paud Road', area: 'Kothrud', pincode: '411038' },
+    { name: 'Pooja Jadhav', phone: '9876502203', line1: '18 ITI Road', area: 'Aundh', pincode: '411007' },
+    { name: 'Siddharth Mehta', phone: '9876502204', line1: '2 Lane 5, Koregaon Park', area: 'Koregaon Park', pincode: '411001' },
+    { name: 'Neha Gokhale', phone: '9876502205', line1: '30 Baner Road', area: 'Baner', pincode: '411045' },
+  ];
+  let made = 0;
+  for (let n = 0; n < need && pieces.length; n++) {
+    const k = Math.floor(Math.random() * pieces.length);
+    const piece = pieces[k]!;
+    const b = buyers[Math.floor(Math.random() * buyers.length)]!;
+    const size = Array.isArray(piece.sizes) ? (piece.sizes as Array<{ label: string }>)[0]?.label : undefined;
+    const add = await call('/cart/items', { body: { productId: piece.id, quantity: 1, ...(size ? { size } : {}) } });
+    const placed = await call('/checkout', {
+      cart: add.token,
+      body: {
+        contact: { name: b.name, phone: b.phone },
+        address: { name: b.name, phone: b.phone, line1: b.line1, area: b.area, cityName: 'Pune', state: 'Maharashtra', pincode: b.pincode },
+        cityId: pune.id,
+        paymentMethod: 'COD',
+        source: 'website',
+      },
+    });
+    const id = placed.order.id as string;
+    for (const status of ['CONFIRMED', 'PACKED']) await call(`/admin/orders/${id}/status`, { token: admin, body: { status } });
+    await call(`/admin/orders/${id}/assign-delivery`, { token: admin, body: { deliveryPartnerId: partner.id } });
+    made++;
+  }
+  return made;
+}
